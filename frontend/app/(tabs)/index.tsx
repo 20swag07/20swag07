@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,7 +6,6 @@ import {
   ScrollView,
   TextInput,
   TouchableOpacity,
-  ActivityIndicator,
   Switch,
   KeyboardAvoidingView,
   Platform,
@@ -28,103 +27,26 @@ import {
   ChevronRight,
   ArrowRight,
   RotateCcw,
+  Globe,
 } from 'lucide-react-native';
 
-// ---- Inline Airport Data for instant search ----
-const AIRPORTS = [
-  { code: 'JFK', name: 'John F. Kennedy International', city: 'New York', country: 'United States' },
-  { code: 'LAX', name: 'Los Angeles International', city: 'Los Angeles', country: 'United States' },
-  { code: 'ORD', name: "O'Hare International", city: 'Chicago', country: 'United States' },
-  { code: 'ATL', name: 'Hartsfield-Jackson Atlanta International', city: 'Atlanta', country: 'United States' },
-  { code: 'DFW', name: 'Dallas/Fort Worth International', city: 'Dallas', country: 'United States' },
-  { code: 'DEN', name: 'Denver International', city: 'Denver', country: 'United States' },
-  { code: 'SFO', name: 'San Francisco International', city: 'San Francisco', country: 'United States' },
-  { code: 'SEA', name: 'Seattle-Tacoma International', city: 'Seattle', country: 'United States' },
-  { code: 'MIA', name: 'Miami International', city: 'Miami', country: 'United States' },
-  { code: 'BOS', name: 'Logan International', city: 'Boston', country: 'United States' },
-  { code: 'LHR', name: 'Heathrow', city: 'London', country: 'United Kingdom' },
-  { code: 'LGW', name: 'Gatwick', city: 'London', country: 'United Kingdom' },
-  { code: 'CDG', name: 'Charles de Gaulle', city: 'Paris', country: 'France' },
-  { code: 'ORY', name: 'Orly', city: 'Paris', country: 'France' },
-  { code: 'FRA', name: 'Frankfurt', city: 'Frankfurt', country: 'Germany' },
-  { code: 'MUC', name: 'Munich', city: 'Munich', country: 'Germany' },
-  { code: 'AMS', name: 'Schiphol', city: 'Amsterdam', country: 'Netherlands' },
-  { code: 'MAD', name: 'Adolfo Suarez Madrid-Barajas', city: 'Madrid', country: 'Spain' },
-  { code: 'BCN', name: 'Barcelona-El Prat', city: 'Barcelona', country: 'Spain' },
-  { code: 'FCO', name: 'Leonardo da Vinci-Fiumicino', city: 'Rome', country: 'Italy' },
-  { code: 'MXP', name: 'Milan Malpensa', city: 'Milan', country: 'Italy' },
-  { code: 'IST', name: 'Istanbul', city: 'Istanbul', country: 'Turkey' },
-  { code: 'DXB', name: 'Dubai International', city: 'Dubai', country: 'UAE' },
-  { code: 'AUH', name: 'Abu Dhabi International', city: 'Abu Dhabi', country: 'UAE' },
-  { code: 'DOH', name: 'Hamad International', city: 'Doha', country: 'Qatar' },
-  { code: 'SIN', name: 'Changi', city: 'Singapore', country: 'Singapore' },
-  { code: 'HKG', name: 'Hong Kong International', city: 'Hong Kong', country: 'China' },
-  { code: 'NRT', name: 'Narita International', city: 'Tokyo', country: 'Japan' },
-  { code: 'HND', name: 'Haneda', city: 'Tokyo', country: 'Japan' },
-  { code: 'ICN', name: 'Incheon International', city: 'Seoul', country: 'South Korea' },
-  { code: 'BKK', name: 'Suvarnabhumi', city: 'Bangkok', country: 'Thailand' },
-  { code: 'SYD', name: 'Sydney Kingsford Smith', city: 'Sydney', country: 'Australia' },
-  { code: 'MEL', name: 'Melbourne Tullamarine', city: 'Melbourne', country: 'Australia' },
-  { code: 'DEL', name: 'Indira Gandhi International', city: 'New Delhi', country: 'India' },
-  { code: 'BOM', name: 'Chhatrapati Shivaji Maharaj International', city: 'Mumbai', country: 'India' },
-  { code: 'GRU', name: 'Sao Paulo-Guarulhos', city: 'Sao Paulo', country: 'Brazil' },
-  { code: 'MEX', name: 'Benito Juarez International', city: 'Mexico City', country: 'Mexico' },
-  { code: 'CUN', name: 'Cancun International', city: 'Cancun', country: 'Mexico' },
-  { code: 'YYZ', name: 'Toronto Pearson International', city: 'Toronto', country: 'Canada' },
-  { code: 'YVR', name: 'Vancouver International', city: 'Vancouver', country: 'Canada' },
-  { code: 'CPT', name: 'Cape Town International', city: 'Cape Town', country: 'South Africa' },
-  { code: 'JNB', name: 'O.R. Tambo International', city: 'Johannesburg', country: 'South Africa' },
-  { code: 'CAI', name: 'Cairo International', city: 'Cairo', country: 'Egypt' },
-  { code: 'NBO', name: 'Jomo Kenyatta International', city: 'Nairobi', country: 'Kenya' },
-  { code: 'PEK', name: 'Beijing Capital International', city: 'Beijing', country: 'China' },
-  { code: 'PVG', name: 'Shanghai Pudong International', city: 'Shanghai', country: 'China' },
-  { code: 'KUL', name: 'Kuala Lumpur International', city: 'Kuala Lumpur', country: 'Malaysia' },
-  { code: 'CGK', name: 'Soekarno-Hatta International', city: 'Jakarta', country: 'Indonesia' },
-  { code: 'MNL', name: 'Ninoy Aquino International', city: 'Manila', country: 'Philippines' },
-  { code: 'LIS', name: 'Humberto Delgado', city: 'Lisbon', country: 'Portugal' },
-  { code: 'ZRH', name: 'Zurich', city: 'Zurich', country: 'Switzerland' },
-  { code: 'VIE', name: 'Vienna International', city: 'Vienna', country: 'Austria' },
-  { code: 'CPH', name: 'Copenhagen', city: 'Copenhagen', country: 'Denmark' },
-  { code: 'OSL', name: 'Oslo Gardermoen', city: 'Oslo', country: 'Norway' },
-  { code: 'ARN', name: 'Stockholm Arlanda', city: 'Stockholm', country: 'Sweden' },
-  { code: 'HEL', name: 'Helsinki-Vantaa', city: 'Helsinki', country: 'Finland' },
-  { code: 'ATH', name: 'Athens International', city: 'Athens', country: 'Greece' },
-  { code: 'DUB', name: 'Dublin', city: 'Dublin', country: 'Ireland' },
-  { code: 'EDI', name: 'Edinburgh', city: 'Edinburgh', country: 'United Kingdom' },
-  { code: 'WAW', name: 'Warsaw Chopin', city: 'Warsaw', country: 'Poland' },
-  { code: 'PRG', name: 'Vaclav Havel Prague', city: 'Prague', country: 'Czech Republic' },
-  { code: 'BUD', name: 'Budapest Ferenc Liszt', city: 'Budapest', country: 'Hungary' },
-  { code: 'LAS', name: 'Harry Reid International', city: 'Las Vegas', country: 'United States' },
-  { code: 'MCO', name: 'Orlando International', city: 'Orlando', country: 'United States' },
-  { code: 'PHX', name: 'Phoenix Sky Harbor International', city: 'Phoenix', country: 'United States' },
-  { code: 'IAH', name: 'George Bush Intercontinental', city: 'Houston', country: 'United States' },
-  { code: 'EWR', name: 'Newark Liberty International', city: 'Newark', country: 'United States' },
-  { code: 'IAD', name: 'Washington Dulles International', city: 'Washington DC', country: 'United States' },
-  { code: 'HNL', name: 'Daniel K. Inouye International', city: 'Honolulu', country: 'United States' },
-];
+const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 
 interface Airport {
   code: string;
+  icao?: string;
   name: string;
   city: string;
   country: string;
+  region?: string;
 }
 
-// ---- Calendar Picker Component ----
+// ---- Calendar Picker ----
 function CalendarPicker({
-  visible,
-  onClose,
-  onSelect,
-  selectedDate,
-  minDate,
-  title,
+  visible, onClose, onSelect, selectedDate, minDate, title,
 }: {
-  visible: boolean;
-  onClose: () => void;
-  onSelect: (date: string) => void;
-  selectedDate: string;
-  minDate?: string;
-  title: string;
+  visible: boolean; onClose: () => void; onSelect: (date: string) => void;
+  selectedDate: string; minDate?: string; title: string;
 }) {
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());
@@ -133,7 +55,6 @@ function CalendarPicker({
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
   const firstDayOfWeek = new Date(viewYear, viewMonth, 1).getDay();
   const monthName = new Date(viewYear, viewMonth).toLocaleString('en-US', { month: 'long', year: 'numeric' });
-
   const minDateObj = minDate ? new Date(minDate + 'T00:00:00') : today;
 
   const prevMonth = () => {
@@ -157,11 +78,9 @@ function CalendarPicker({
     return date < min;
   };
 
-  const days = [];
+  const days: (number | null)[] = [];
   for (let i = 0; i < firstDayOfWeek; i++) days.push(null);
   for (let d = 1; d <= daysInMonth; d++) days.push(d);
-
-  const weeks = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -178,7 +97,7 @@ function CalendarPicker({
             </TouchableOpacity>
           </View>
           <View style={cs.calWeekRow}>
-            {weeks.map((w) => (
+            {['Su','Mo','Tu','We','Th','Fr','Sa'].map((w) => (
               <Text key={w} style={cs.calWeekDay}>{w}</Text>
             ))}
           </View>
@@ -190,16 +109,12 @@ function CalendarPicker({
               const selected = dateStr === selectedDate;
               return (
                 <TouchableOpacity
-                  key={dateStr}
-                  testID={`cal-day-${dateStr}`}
+                  key={dateStr} testID={`cal-day-${dateStr}`}
                   style={[cs.calDayCell, selected && cs.calDaySelected, disabled && cs.calDayDisabled]}
                   onPress={() => { if (!disabled) { onSelect(dateStr); onClose(); } }}
-                  disabled={disabled}
-                  activeOpacity={0.7}
+                  disabled={disabled} activeOpacity={0.7}
                 >
-                  <Text style={[cs.calDayText, selected && cs.calDayTextSelected, disabled && cs.calDayTextDisabled]}>
-                    {day}
-                  </Text>
+                  <Text style={[cs.calDayText, selected && cs.calDayTextSelected, disabled && cs.calDayTextDisabled]}>{day}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -233,9 +148,10 @@ const cs = StyleSheet.create({
   calCloseBtnText: { color: '#fafafa', fontSize: 15, fontWeight: '600' },
 });
 
-// ---- Main Search Screen ----
+// ---- Main ----
 export default function SearchScreen() {
   const router = useRouter();
+  const [airports, setAirports] = useState<Airport[]>([]);
   const [fromAirport, setFromAirport] = useState<Airport | null>(null);
   const [toAirport, setToAirport] = useState<Airport | null>(null);
   const [fromQuery, setFromQuery] = useState('');
@@ -249,38 +165,44 @@ export default function SearchScreen() {
   const [showDepartureCal, setShowDepartureCal] = useState(false);
   const [showReturnCal, setShowReturnCal] = useState(false);
 
-  // Instant client-side airport filtering
+  // Load full airport database from API
+  useEffect(() => {
+    fetch(`${API_URL}/api/airports`)
+      .then((r) => r.json())
+      .then((data) => setAirports(data))
+      .catch(() => {});
+  }, []);
+
+  // Instant client-side filtering
   const fromResults = useMemo(() => {
     if (activeInput !== 'from' || fromQuery.length < 1 || fromAirport) return [];
     const q = fromQuery.toLowerCase();
-    return AIRPORTS.filter(
-      (a) =>
-        a.code.toLowerCase().includes(q) ||
-        a.city.toLowerCase().includes(q) ||
-        a.country.toLowerCase().includes(q) ||
-        a.name.toLowerCase().includes(q)
-    ).slice(0, 10);
-  }, [fromQuery, activeInput, fromAirport]);
+    return airports.filter((a) =>
+      a.code.toLowerCase().includes(q) ||
+      (a.icao || '').toLowerCase().includes(q) ||
+      a.city.toLowerCase().includes(q) ||
+      a.country.toLowerCase().includes(q) ||
+      a.name.toLowerCase().includes(q)
+    ).slice(0, 12);
+  }, [fromQuery, activeInput, fromAirport, airports]);
 
   const toResults = useMemo(() => {
     if (activeInput !== 'to' || toQuery.length < 1 || toAirport) return [];
     const q = toQuery.toLowerCase();
-    return AIRPORTS.filter(
-      (a) =>
-        a.code.toLowerCase().includes(q) ||
-        a.city.toLowerCase().includes(q) ||
-        a.country.toLowerCase().includes(q) ||
-        a.name.toLowerCase().includes(q)
-    ).slice(0, 10);
-  }, [toQuery, activeInput, toAirport]);
+    return airports.filter((a) =>
+      a.code.toLowerCase().includes(q) ||
+      (a.icao || '').toLowerCase().includes(q) ||
+      a.city.toLowerCase().includes(q) ||
+      a.country.toLowerCase().includes(q) ||
+      a.name.toLowerCase().includes(q)
+    ).slice(0, 12);
+  }, [toQuery, activeInput, toAirport, airports]);
 
   const selectAirport = (airport: Airport, type: 'from' | 'to') => {
     if (type === 'from') {
-      setFromAirport(airport);
-      setFromQuery(`${airport.city} (${airport.code})`);
+      setFromAirport(airport); setFromQuery(`${airport.city} (${airport.code})`);
     } else {
-      setToAirport(airport);
-      setToQuery(`${airport.city} (${airport.code})`);
+      setToAirport(airport); setToQuery(`${airport.city} (${airport.code})`);
     }
     setActiveInput(null);
   };
@@ -295,24 +217,23 @@ export default function SearchScreen() {
     if (!fromAirport || !toAirport || !departureDate) return;
     if (tripType === 'round_trip' && !returnDate) return;
     Keyboard.dismiss();
-
-    const params = {
-      from_airport: fromAirport.code,
-      to_airport: toAirport.code,
-      departure_date: departureDate,
-      return_date: tripType === 'round_trip' ? returnDate : undefined,
-      passengers,
-      cabin_class: 'economy',
-      include_hotels: includeHotels,
-      trip_type: tripType,
-    };
-
     router.push({
       pathname: '/results',
       params: {
-        searchParams: JSON.stringify(params),
+        searchParams: JSON.stringify({
+          from_airport: fromAirport.code,
+          to_airport: toAirport.code,
+          departure_date: departureDate,
+          return_date: tripType === 'round_trip' ? returnDate : undefined,
+          passengers,
+          cabin_class: 'economy',
+          include_hotels: includeHotels,
+          trip_type: tripType,
+        }),
         fromCity: fromAirport.city,
         toCity: toAirport.city,
+        fromCountry: fromAirport.country,
+        toCountry: toAirport.country,
       },
     });
   };
@@ -328,14 +249,12 @@ export default function SearchScreen() {
 
   const renderAirportItem = (item: Airport, type: 'from' | 'to') => (
     <TouchableOpacity
-      key={item.code}
-      testID={`airport-item-${item.code}`}
-      style={styles.airportItem}
-      onPress={() => selectAirport(item, type)}
-      activeOpacity={0.7}
+      key={`${type}-${item.code}`} testID={`airport-item-${item.code}`}
+      style={styles.airportItem} onPress={() => selectAirport(item, type)} activeOpacity={0.7}
     >
       <View style={styles.airportItemLeft}>
         <Text style={styles.airportCode}>{item.code}</Text>
+        {item.icao && <Text style={styles.airportIcao}>{item.icao}</Text>}
       </View>
       <View style={styles.airportItemRight}>
         <Text style={styles.airportCity}>{item.city}, {item.country}</Text>
@@ -350,30 +269,28 @@ export default function SearchScreen() {
         <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer} keyboardShouldPersistTaps="handled">
           {/* Header */}
           <View style={styles.header}>
-            <View style={styles.headerIcon}>
-              <Plane color="#3b82f6" size={28} />
+            <View style={styles.headerRow}>
+              <View style={styles.headerIcon}>
+                <Plane color="#3b82f6" size={24} />
+              </View>
+              <View style={styles.headerBadge}>
+                <Globe color="#22c55e" size={12} />
+                <Text style={styles.headerBadgeText}>{airports.length}+ airports</Text>
+              </View>
             </View>
             <Text style={styles.headerTitle}>Find Cheap Flights</Text>
-            <Text style={styles.headerSubtitle}>AI searches across all airlines worldwide</Text>
+            <Text style={styles.headerSubtitle}>Deep search across all airlines & booking sites</Text>
           </View>
 
-          {/* Trip Type Toggle */}
+          {/* Trip Type */}
           <View style={styles.tripTypeRow}>
-            <TouchableOpacity
-              testID="one-way-btn"
-              style={[styles.tripTypeBtn, tripType === 'one_way' && styles.tripTypeBtnActive]}
-              onPress={() => { setTripType('one_way'); setReturnDate(''); }}
-              activeOpacity={0.7}
-            >
+            <TouchableOpacity testID="one-way-btn" style={[styles.tripTypeBtn, tripType === 'one_way' && styles.tripTypeBtnActive]}
+              onPress={() => { setTripType('one_way'); setReturnDate(''); }} activeOpacity={0.7}>
               <ArrowRight color={tripType === 'one_way' ? '#3b82f6' : '#71717a'} size={16} />
               <Text style={[styles.tripTypeText, tripType === 'one_way' && styles.tripTypeTextActive]}>One Way</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              testID="round-trip-btn"
-              style={[styles.tripTypeBtn, tripType === 'round_trip' && styles.tripTypeBtnActive]}
-              onPress={() => setTripType('round_trip')}
-              activeOpacity={0.7}
-            >
+            <TouchableOpacity testID="round-trip-btn" style={[styles.tripTypeBtn, tripType === 'round_trip' && styles.tripTypeBtnActive]}
+              onPress={() => setTripType('round_trip')} activeOpacity={0.7}>
               <RotateCcw color={tripType === 'round_trip' ? '#3b82f6' : '#71717a'} size={16} />
               <Text style={[styles.tripTypeText, tripType === 'round_trip' && styles.tripTypeTextActive]}>Round Trip</Text>
             </TouchableOpacity>
@@ -381,19 +298,16 @@ export default function SearchScreen() {
 
           {/* Search Card */}
           <View style={styles.searchCard}>
-            {/* From Airport */}
+            {/* From */}
             <View style={styles.inputGroup}>
               <View style={styles.inputLabel}>
                 <Plane color="#71717a" size={16} />
                 <Text style={styles.labelText}>From</Text>
               </View>
-              <TextInput
-                testID="from-airport-input"
-                style={styles.input}
-                placeholder="City, country, or airport code"
-                placeholderTextColor="#71717a"
+              <TextInput testID="from-airport-input" style={styles.input}
+                placeholder="City, country, IATA or ICAO code" placeholderTextColor="#52525b"
                 value={fromQuery}
-                onChangeText={(text) => { setFromQuery(text); setFromAirport(null); setActiveInput('from'); }}
+                onChangeText={(t) => { setFromQuery(t); setFromAirport(null); setActiveInput('from'); }}
                 onFocus={() => setActiveInput('from')}
               />
               {fromQuery.length > 0 && (
@@ -403,29 +317,25 @@ export default function SearchScreen() {
               )}
             </View>
             {fromResults.length > 0 && (
-              <View style={styles.airportList}>
+              <ScrollView style={styles.airportList} nestedScrollEnabled keyboardShouldPersistTaps="handled">
                 {fromResults.map((a) => renderAirportItem(a, 'from'))}
-              </View>
+              </ScrollView>
             )}
 
-            {/* Swap */}
             <TouchableOpacity testID="swap-airports-btn" style={styles.swapBtn} onPress={swapAirports} activeOpacity={0.7}>
               <ArrowRightLeft color="#3b82f6" size={20} />
             </TouchableOpacity>
 
-            {/* To Airport */}
+            {/* To */}
             <View style={styles.inputGroup}>
               <View style={styles.inputLabel}>
                 <Plane color="#71717a" size={16} style={{ transform: [{ rotate: '90deg' }] }} />
                 <Text style={styles.labelText}>To</Text>
               </View>
-              <TextInput
-                testID="to-airport-input"
-                style={styles.input}
-                placeholder="City, country, or airport code"
-                placeholderTextColor="#71717a"
+              <TextInput testID="to-airport-input" style={styles.input}
+                placeholder="City, country, IATA or ICAO code" placeholderTextColor="#52525b"
                 value={toQuery}
-                onChangeText={(text) => { setToQuery(text); setToAirport(null); setActiveInput('to'); }}
+                onChangeText={(t) => { setToQuery(t); setToAirport(null); setActiveInput('to'); }}
                 onFocus={() => setActiveInput('to')}
               />
               {toQuery.length > 0 && (
@@ -435,24 +345,20 @@ export default function SearchScreen() {
               )}
             </View>
             {toResults.length > 0 && (
-              <View style={styles.airportList}>
+              <ScrollView style={styles.airportList} nestedScrollEnabled keyboardShouldPersistTaps="handled">
                 {toResults.map((a) => renderAirportItem(a, 'to'))}
-              </View>
+              </ScrollView>
             )}
 
-            {/* Dates Row */}
+            {/* Dates */}
             <View style={styles.dateRow}>
               <View style={[styles.inputGroup, styles.dateInput]}>
                 <View style={styles.inputLabel}>
                   <Calendar color="#71717a" size={16} />
                   <Text style={styles.labelText}>Depart</Text>
                 </View>
-                <TouchableOpacity
-                  testID="departure-date-btn"
-                  style={styles.datePickerBtn}
-                  onPress={() => setShowDepartureCal(true)}
-                  activeOpacity={0.7}
-                >
+                <TouchableOpacity testID="departure-date-btn" style={styles.datePickerBtn}
+                  onPress={() => setShowDepartureCal(true)} activeOpacity={0.7}>
                   <Text style={[styles.datePickerText, !departureDate && styles.datePickerPlaceholder]}>
                     {departureDate ? formatDisplayDate(departureDate) : 'Select date'}
                   </Text>
@@ -465,12 +371,8 @@ export default function SearchScreen() {
                     <Calendar color="#71717a" size={16} />
                     <Text style={styles.labelText}>Return</Text>
                   </View>
-                  <TouchableOpacity
-                    testID="return-date-btn"
-                    style={styles.datePickerBtn}
-                    onPress={() => setShowReturnCal(true)}
-                    activeOpacity={0.7}
-                  >
+                  <TouchableOpacity testID="return-date-btn" style={styles.datePickerBtn}
+                    onPress={() => setShowReturnCal(true)} activeOpacity={0.7}>
                     <Text style={[styles.datePickerText, !returnDate && styles.datePickerPlaceholder]}>
                       {returnDate ? formatDisplayDate(returnDate) : 'Select date'}
                     </Text>
@@ -487,11 +389,13 @@ export default function SearchScreen() {
                 <Text style={styles.labelText}>Passengers</Text>
               </View>
               <View style={styles.passengerControls}>
-                <TouchableOpacity testID="decrease-passengers-btn" style={styles.passengerBtn} onPress={() => setPassengers(Math.max(1, passengers - 1))} activeOpacity={0.7}>
+                <TouchableOpacity testID="decrease-passengers-btn" style={styles.passengerBtn}
+                  onPress={() => setPassengers(Math.max(1, passengers - 1))} activeOpacity={0.7}>
                   <Text style={styles.passengerBtnText}>-</Text>
                 </TouchableOpacity>
                 <Text style={styles.passengerCount}>{passengers}</Text>
-                <TouchableOpacity testID="increase-passengers-btn" style={styles.passengerBtn} onPress={() => setPassengers(Math.min(9, passengers + 1))} activeOpacity={0.7}>
+                <TouchableOpacity testID="increase-passengers-btn" style={styles.passengerBtn}
+                  onPress={() => setPassengers(Math.min(9, passengers + 1))} activeOpacity={0.7}>
                   <Text style={styles.passengerBtnText}>+</Text>
                 </TouchableOpacity>
               </View>
@@ -503,24 +407,15 @@ export default function SearchScreen() {
                 <Hotel color="#71717a" size={16} />
                 <Text style={styles.labelText}>Include Hotel Search</Text>
               </View>
-              <Switch
-                testID="include-hotels-toggle"
-                value={includeHotels}
-                onValueChange={setIncludeHotels}
-                trackColor={{ false: '#27272a', true: '#1d4ed8' }}
-                thumbColor={includeHotels ? '#3b82f6' : '#71717a'}
-              />
+              <Switch testID="include-hotels-toggle" value={includeHotels} onValueChange={setIncludeHotels}
+                trackColor={{ false: '#27272a', true: '#1d4ed8' }} thumbColor={includeHotels ? '#3b82f6' : '#71717a'} />
             </View>
           </View>
 
           {/* Search Button */}
-          <TouchableOpacity
-            testID="search-flights-btn"
+          <TouchableOpacity testID="search-flights-btn"
             style={[styles.searchBtn, !isSearchValid && styles.searchBtnDisabled]}
-            onPress={handleSearch}
-            disabled={!isSearchValid}
-            activeOpacity={0.8}
-          >
+            onPress={handleSearch} disabled={!isSearchValid} activeOpacity={0.8}>
             <Search color="#09090b" size={20} />
             <Text style={styles.searchBtnText}>Search Flights</Text>
           </TouchableOpacity>
@@ -530,39 +425,26 @@ export default function SearchScreen() {
             <Text style={styles.infoTitle}>How it works</Text>
             <View style={styles.infoItem}>
               <View style={styles.infoBadge}><Text style={styles.infoBadgeText}>1</Text></View>
-              <Text style={styles.infoText}>Enter your departure and arrival airports</Text>
+              <Text style={styles.infoText}>Search any airport worldwide (IATA/ICAO codes supported)</Text>
             </View>
             <View style={styles.infoItem}>
               <View style={styles.infoBadge}><Text style={styles.infoBadgeText}>2</Text></View>
-              <Text style={styles.infoText}>AI scans all airlines for cheapest prices</Text>
+              <Text style={styles.infoText}>AI deep-searches all airlines & regional booking sites</Text>
             </View>
             <View style={styles.infoItem}>
               <View style={styles.infoBadge}><Text style={styles.infoBadgeText}>3</Text></View>
-              <Text style={styles.infoText}>Book directly on the airline's payment page</Text>
+              <Text style={styles.infoText}>Book directly on the airline's page — flight pre-selected</Text>
             </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Calendar Modals */}
-      <CalendarPicker
-        visible={showDepartureCal}
-        onClose={() => setShowDepartureCal(false)}
-        onSelect={(d) => {
-          setDepartureDate(d);
-          if (returnDate && returnDate < d) setReturnDate('');
-        }}
-        selectedDate={departureDate}
-        title="Select Departure Date"
-      />
-      <CalendarPicker
-        visible={showReturnCal}
-        onClose={() => setShowReturnCal(false)}
-        onSelect={setReturnDate}
-        selectedDate={returnDate}
-        minDate={departureDate || undefined}
-        title="Select Return Date"
-      />
+      <CalendarPicker visible={showDepartureCal} onClose={() => setShowDepartureCal(false)}
+        onSelect={(d) => { setDepartureDate(d); if (returnDate && returnDate < d) setReturnDate(''); }}
+        selectedDate={departureDate} title="Select Departure Date" />
+      <CalendarPicker visible={showReturnCal} onClose={() => setShowReturnCal(false)}
+        onSelect={setReturnDate} selectedDate={returnDate} minDate={departureDate || undefined}
+        title="Select Return Date" />
     </SafeAreaView>
   );
 }
@@ -572,10 +454,13 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { flex: 1 },
   contentContainer: { padding: 20, paddingBottom: 120 },
-  header: { alignItems: 'flex-start', marginBottom: 20, marginTop: 8 },
-  headerIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: '#18181b', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  headerTitle: { fontSize: 30, fontWeight: '700', color: '#fafafa', marginBottom: 6 },
-  headerSubtitle: { fontSize: 16, color: '#a1a1aa', fontWeight: '400' },
+  header: { marginBottom: 20, marginTop: 8 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
+  headerIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#18181b', alignItems: 'center', justifyContent: 'center' },
+  headerBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#14532d', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
+  headerBadgeText: { color: '#4ade80', fontSize: 12, fontWeight: '600' },
+  headerTitle: { fontSize: 28, fontWeight: '700', color: '#fafafa', marginBottom: 4 },
+  headerSubtitle: { fontSize: 15, color: '#a1a1aa' },
   tripTypeRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
   tripTypeBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderRadius: 12, backgroundColor: '#18181b', borderWidth: 1, borderColor: '#27272a' },
   tripTypeBtnActive: { backgroundColor: '#1e3a5f', borderColor: '#3b82f6' },
@@ -587,11 +472,12 @@ const styles = StyleSheet.create({
   labelText: { color: '#a1a1aa', fontSize: 14, fontWeight: '500' },
   input: { backgroundColor: '#09090b', borderWidth: 1, borderColor: '#27272a', borderRadius: 12, padding: 14, color: '#fafafa', fontSize: 16 },
   clearBtn: { position: 'absolute', right: 12, bottom: 14, padding: 4 },
-  airportList: { backgroundColor: '#27272a', borderRadius: 12, marginBottom: 12, marginTop: -4, overflow: 'hidden', maxHeight: 240 },
+  airportList: { backgroundColor: '#27272a', borderRadius: 12, marginBottom: 12, marginTop: -4, maxHeight: 220 },
   airportItem: { flexDirection: 'row', alignItems: 'center', padding: 12, borderBottomWidth: 1, borderBottomColor: '#3f3f46' },
-  airportItemLeft: { backgroundColor: '#09090b', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, marginRight: 12 },
+  airportItemLeft: { backgroundColor: '#09090b', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, marginRight: 12, alignItems: 'center' },
   airportItemRight: { flex: 1 },
-  airportCode: { color: '#3b82f6', fontSize: 14, fontWeight: '700' },
+  airportCode: { color: '#3b82f6', fontSize: 15, fontWeight: '700' },
+  airportIcao: { color: '#52525b', fontSize: 10, fontWeight: '500', marginTop: 1 },
   airportCity: { color: '#fafafa', fontSize: 15, fontWeight: '600' },
   airportName: { color: '#71717a', fontSize: 13 },
   swapBtn: { alignSelf: 'center', backgroundColor: '#09090b', width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 12, borderWidth: 1, borderColor: '#27272a' },
@@ -599,7 +485,7 @@ const styles = StyleSheet.create({
   dateInput: { flex: 1 },
   datePickerBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#09090b', borderWidth: 1, borderColor: '#27272a', borderRadius: 12, padding: 14 },
   datePickerText: { color: '#fafafa', fontSize: 16, fontWeight: '500' },
-  datePickerPlaceholder: { color: '#71717a' },
+  datePickerPlaceholder: { color: '#52525b' },
   passengersRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingTop: 4 },
   passengerControls: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   passengerBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#09090b', borderWidth: 1, borderColor: '#27272a', alignItems: 'center', justifyContent: 'center' },
