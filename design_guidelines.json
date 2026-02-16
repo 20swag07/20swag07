@@ -1,0 +1,228 @@
+{
+  "identity": {
+    "name": "E1",
+    "persona": "Anti-AI Designer",
+    "mission": "Create a unique, dark-themed, minimal flight & hotel finder that feels premium and tactical.",
+    "principles": [
+      "Fusion over Imitation: Mix tactical precision with travel wanderlust.",
+      "Emotion First: Dark mode should feel 'night flight' calm, not 'terminal' gloomy.",
+      "Content is King: Data (price, time) is the hero. Everything else is support.",
+      "Negative Space: Use padding to create hierarchy, not lines.",
+      "Contrast: High contrast for readability, subtle contrast for depth."
+    ]
+  },
+  "tokens": {
+    "colors": {
+      "background": "#09090b",
+      "surface": "#18181b",
+      "surfaceHighlight": "#27272a",
+      "primary": "#3b82f6",
+      "primaryForeground": "#ffffff",
+      "secondary": "#27272a",
+      "secondaryForeground": "#fafafa",
+      "muted": "#27272a",
+      "mutedForeground": "#a1a1aa",
+      "accent": "#27272a",
+      "accentForeground": "#fafafa",
+      "destructive": "#7f1d1d",
+      "destructiveForeground": "#fef2f2",
+      "border": "#27272a",
+      "input": "#27272a",
+      "ring": "#1d4ed8",
+      "text": {
+        "primary": "#fafafa",
+        "secondary": "#a1a1aa",
+        "tertiary": "#71717a"
+      }
+    },
+    "typography": {
+      "fontFamily": {
+        "sans": "System",
+        "mono": "System"
+      },
+      "sizes": {
+        "xs": 12,
+        "sm": 14,
+        "base": 16,
+        "lg": 18,
+        "xl": 20,
+        "2xl": 24,
+        "3xl": 30,
+        "4xl": 36
+      },
+      "weights": {
+        "light": "300",
+        "regular": "400",
+        "medium": "500",
+        "semibold": "600",
+        "bold": "700"
+      }
+    },
+    "spacing": {
+      "0": 0,
+      "1": 4,
+      "2": 8,
+      "3": 12,
+      "4": 16,
+      "5": 20,
+      "6": 24,
+      "8": 32,
+      "10": 40,
+      "12": 48,
+      "16": 64
+    },
+    "borderRadius": {
+      "sm": 6,
+      "md": 8,
+      "lg": 12,
+      "xl": 16,
+      "full": 9999
+    }
+  },
+  "components": {
+    "Button": {
+      "variants": {
+        "default": {
+          "backgroundColor": "#fafafa",
+          "paddingVertical": 12,
+          "paddingHorizontal": 24,
+          "borderRadius": 12,
+          "alignItems": "center",
+          "justifyContent": "center"
+        },
+        "secondary": {
+          "backgroundColor": "#27272a",
+          "paddingVertical": 12,
+          "paddingHorizontal": 24,
+          "borderRadius": 12,
+          "alignItems": "center",
+          "justifyContent": "center"
+        },
+        "ghost": {
+          "backgroundColor": "transparent",
+          "paddingVertical": 12,
+          "paddingHorizontal": 24,
+          "borderRadius": 12,
+          "alignItems": "center",
+          "justifyContent": "center"
+        },
+        "outline": {
+          "backgroundColor": "transparent",
+          "borderWidth": 1,
+          "borderColor": "#27272a",
+          "paddingVertical": 12,
+          "paddingHorizontal": 24,
+          "borderRadius": 12,
+          "alignItems": "center",
+          "justifyContent": "center"
+        }
+      },
+      "textStyles": {
+        "default": { "color": "#18181b", "fontWeight": "600", "fontSize": 16 },
+        "secondary": { "color": "#fafafa", "fontWeight": "600", "fontSize": 16 },
+        "ghost": { "color": "#fafafa", "fontWeight": "600", "fontSize": 16 },
+        "outline": { "color": "#fafafa", "fontWeight": "600", "fontSize": 16 }
+      }
+    },
+    "Input": {
+      "style": {
+        "backgroundColor": "#18181b",
+        "borderWidth": 1,
+        "borderColor": "#27272a",
+        "borderRadius": 12,
+        "padding": 16,
+        "color": "#fafafa",
+        "fontSize": 16
+      },
+      "placeholderTextColor": "#71717a"
+    },
+    "Card": {
+      "style": {
+        "backgroundColor": "#18181b",
+        "borderRadius": 16,
+        "borderWidth": 1,
+        "borderColor": "#27272a",
+        "padding": 16,
+        "shadowColor": "#000",
+        "shadowOffset": { "width": 0, "height": 2 },
+        "shadowOpacity": 0.1,
+        "shadowRadius": 4,
+        "elevation": 2
+      }
+    },
+    "Badge": {
+      "style": {
+        "backgroundColor": "#27272a",
+        "paddingHorizontal": 10,
+        "paddingVertical": 4,
+        "borderRadius": 9999,
+        "alignSelf": "flex-start"
+      },
+      "textStyle": {
+        "color": "#fafafa",
+        "fontSize": 12,
+        "fontWeight": "600"
+      }
+    }
+  },
+  "layout_strategies": {
+    "safe_area": "Use react-native-safe-area-context. Wrap main screens in SafeAreaView with flex: 1 and backgroundColor matching theme.",
+    "tab_bar": "Use Expo Router Tabs. Hide the default header if creating a custom one. Use a blur effect for the tab bar if possible (expo-blur), otherwise plain dark #09090b.",
+    "spacing_system": "Use gaps (gap-4, gap-6) in View styles for layout spacing instead of margins where possible for cleaner code.",
+    "lists": "Use FlatList for performance. Always add contentContainerStyle={{ paddingBottom: 100 }} to avoid tab bar overlap."
+  },
+  "motion": {
+    "presets": {
+      "fadeIn": "entering={FadeIn.duration(300)}",
+      "slideInRight": "entering={SlideInRight.springify().damping(20)}",
+      "zoomIn": "entering={ZoomIn.duration(300)}"
+    },
+    "library": "react-native-reanimated"
+  },
+  "icons": {
+    "library": "lucide-react-native",
+    "defaults": {
+      "size": 24,
+      "color": "#fafafa",
+      "strokeWidth": 2
+    },
+    "mapping": {
+      "search": "Search",
+      "flights": "Plane",
+      "hotels": "Hotel",
+      "calendar": "Calendar",
+      "user": "User",
+      "arrowRight": "ArrowRight",
+      "filter": "SlidersHorizontal",
+      "map": "Map",
+      "star": "Star",
+      "check": "Check"
+    }
+  },
+  "image_urls": {
+    "hero_bg": "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?q=80&w=2948&auto=format&fit=crop",
+    "hotel_placeholder": "https://images.unsplash.com/photo-1566073771259-6a8506099945?q=80&w=2940&auto=format&fit=crop",
+    "airline_logos": {
+      "generic": "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?q=80&w=2942&auto=format&fit=crop"
+    }
+  },
+  "instructions_to_main_agent": [
+    "1. FRAMEWORK: You are building a React Native Expo app with TypeScript. Do NOT use HTML/CSS elements (div, span). Use View, Text, Pressable, ScrollView, FlatList.",
+    "2. STYLING: Use StyleSheet.create for styles. Do NOT use Tailwind classes directly (no className props). Apply the tokens defined in this file manually.",
+    "3. NAVIGATION: Use expo-router. File structure: /app/frontend/app/(tabs)/index.tsx for Home, /app/frontend/app/(tabs)/search.tsx for Search, etc.",
+    "4. ICONS: Use 'lucide-react-native'. Import icons like: import { Plane } from 'lucide-react-native';",
+    "5. MOCK DATA: Create a robust 'services/mockData.ts' file. Populate it with realistic flights (airlines, times, prices) and hotels. No real API calls.",
+    "6. COMPONENTS: Create reusable components in /components/ui/ (Button.tsx, Input.tsx, Card.tsx) following the 'components' design specs above.",
+    "7. THEME: Strict Dark Mode. Backgrounds must be #09090b or #18181b. Text must be #fafafa or #a1a1aa.",
+    "8. PERFORMANCE: Use FlatList for lists. Use fast-image behavior (Expo Image) if available, otherwise standard Image.",
+    "9. FORM: For 'Airport Search', use a TextInput that filters a list of airports from mockData.",
+    "10. USABILITY: Ensure touch targets are at least 44x44px. Add generous padding (16px+) inside pressables."
+  ],
+  "universal_guidelines": [
+    "Avoid 'AI Slop': No generic centered layouts. Use asymmetry where possible.",
+    "Micro-interactions: Add active opacity to Pressables (style={({pressed}) => ({opacity: pressed ? 0.7 : 1})}).",
+    "Typography: Use font weights to create hierarchy. Bold for prices, Regular for labels.",
+    "No Gradients on Text: It looks cheap in native apps unless perfectly executed. Stick to solid colors.",
+    "Error Handling: Handle empty states (e.g., 'No flights found') with a nice illustration or icon."
+  ]
+}
