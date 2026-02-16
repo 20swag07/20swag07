@@ -2,6 +2,14 @@ import { Tabs } from 'expo-router';
 import { View, StyleSheet } from 'react-native';
 import { Search, Clock } from 'lucide-react-native';
 
+function SearchIcon({ color, size }: { color: string; size: number }) {
+  return <Search color={color} size={size} />;
+}
+
+function ClockIcon({ color, size }: { color: string; size: number }) {
+  return <Clock color={color} size={size} />;
+}
+
 export default function TabLayout() {
   return (
     <Tabs
@@ -17,14 +25,14 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Search',
-          tabBarIcon: ({ color, size }) => <Search color={color} size={size} />,
+          tabBarIcon: SearchIcon,
         }}
       />
       <Tabs.Screen
         name="history"
         options={{
           title: 'History',
-          tabBarIcon: ({ color, size }) => <Clock color={color} size={size} />,
+          tabBarIcon: ClockIcon,
         }}
       />
     </Tabs>
