@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="7" skipped="0" tests="7" time="4.963" timestamp="2026-02-16T10:45:53.275535+00:00" hostname="agent-env-fdab2ac0-39bc-4228-8f57-b26962347398"><testcase classname="tests.test_backend_v2.TestV2AirportSearch" name="test_search_airports_by_jfk" time="0.013"><failure message="requests.exceptions.MissingSchema: Invalid URL '/api/airports/search?q=jfk': No scheme supplied. Perhaps you meant https:///api/airports/search?q=jfk?">tests/test_backend_v2.py:23: in test_search_airports_by_jfk
+    response = api_client.get(f"{BASE_URL}/api/airports/search?q=jfk")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:602: in get
+    return self.request("GET", url, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: in prepare_url
+    raise MissingSchema(
+E   requests.exceptions.MissingSchema: Invalid URL '/api/airports/search?q=jfk': No scheme supplied. Perhaps you meant https:///api/airports/search?q=jfk?</failure></testcase><testcase classname="tests.test_backend_v2.TestV2AirportSearch" name="test_search_airports_by_united" time="0.006"><failure message="requests.exceptions.MissingSchema: Invalid URL '/api/airports/search?q=united': No scheme supplied. Perhaps you meant https:///api/airports/search?q=united?">tests/test_backend_v2.py:44: in test_search_airports_by_united
+    response = api_client.get(f"{BASE_URL}/api/airports/search?q=united")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:602: in get
+    return self.request("GET", url, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: in prepare_url
+    raise MissingSchema(
+E   requests.exceptions.MissingSchema: Invalid URL '/api/airports/search?q=united': No scheme supplied. Perhaps you meant https:///api/airports/search?q=united?</failure></testcase><testcase classname="tests.test_backend_v2.TestV2FlightSearch" name="test_flight_search_one_way" time="0.002"><failure message="requests.exceptions.MissingSchema: Invalid URL '/api/flights/search': No scheme supplied. Perhaps you meant https:///api/flights/search?">tests/test_backend_v2.py:79: in test_flight_search_one_way
+    response = api_client.post(f"{BASE_URL}/api/flights/search", json=payload)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: in prepare_url
+    raise MissingSchema(
+E   requests.exceptions.MissingSchema: Invalid URL '/api/flights/search': No scheme supplied. Perhaps you meant https:///api/flights/search?</failure></testcase><testcase classname="tests.test_backend_v2.TestV2FlightSearch" name="test_flight_search_round_trip" time="0.002"><failure message="requests.exceptions.MissingSchema: Invalid URL '/api/flights/search': No scheme supplied. Perhaps you meant https:///api/flights/search?">tests/test_backend_v2.py:122: in test_flight_search_round_trip
+    response = api_client.post(f"{BASE_URL}/api/flights/search", json=payload)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: in prepare_url
+    raise MissingSchema(
+E   requests.exceptions.MissingSchema: Invalid URL '/api/flights/search': No scheme supplied. Perhaps you meant https:///api/flights/search?</failure></testcase><testcase classname="tests.test_backend_v2.TestV2FlightSearch" name="test_flight_booking_urls" time="0.002"><failure message="requests.exceptions.MissingSchema: Invalid URL '/api/flights/search': No scheme supplied. Perhaps you meant https:///api/flights/search?">tests/test_backend_v2.py:171: in test_flight_booking_urls
+    response = api_client.post(f"{BASE_URL}/api/flights/search", json=payload)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: in prepare_url
+    raise MissingSchema(
+E   requests.exceptions.MissingSchema: Invalid URL '/api/flights/search': No scheme supplied. Perhaps you meant https:///api/flights/search?</failure></testcase><testcase classname="tests.test_backend_v2.TestV2HotelSearch" name="test_hotel_search_multiple_platforms" time="0.002"><failure message="requests.exceptions.MissingSchema: Invalid URL '/api/hotels/search': No scheme supplied. Perhaps you meant https:///api/hotels/search?">tests/test_backend_v2.py:213: in test_hotel_search_multiple_platforms
+    response = api_client.post(f"{BASE_URL}/api/hotels/search", json=payload)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: in prepare_url
+    raise MissingSchema(
+E   requests.exceptions.MissingSchema: Invalid URL '/api/hotels/search': No scheme supplied. Perhaps you meant https:///api/hotels/search?</failure></testcase><testcase classname="tests.test_backend_v2.TestV2APIHealth" name="test_api_root_message" time="0.001"><failure message="requests.exceptions.MissingSchema: Invalid URL '/api/': No scheme supplied. Perhaps you meant https:///api/?">tests/test_backend_v2.py:256: in test_api_root_message
+    response = api_client.get(f"{BASE_URL}/api/")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:602: in get
+    return self.request("GET", url, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: in prepare_url
+    raise MissingSchema(
+E   requests.exceptions.MissingSchema: Invalid URL '/api/': No scheme supplied. Perhaps you meant https:///api/?</failure></testcase></testsuite></testsuites>
