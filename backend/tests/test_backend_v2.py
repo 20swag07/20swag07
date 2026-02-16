@@ -13,6 +13,13 @@ import requests
 import time
 import os
 
+# Load frontend .env to get EXPO_PUBLIC_BACKEND_URL
+from pathlib import Path
+from dotenv import load_dotenv
+
+frontend_env = Path(__file__).parent.parent.parent / 'frontend' / '.env'
+load_dotenv(frontend_env)
+
 BASE_URL = os.environ.get('EXPO_PUBLIC_BACKEND_URL', '').rstrip('/')
 
 class TestV2AirportSearch:
