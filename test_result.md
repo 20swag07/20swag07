@@ -293,3 +293,42 @@ agent_communication:
       🎯 ALL 10 BACKEND TESTS PASSED (100% success rate)
       
       Ready for frontend integration testing. Backend APIs are production-ready.
+  - agent: "testing"
+    message: |
+      🎯 COMPLETE AMADEUS BOOKING PIPELINE TESTING COMPLETED - 100% SUCCESS
+      
+      ✅ VERIFIED: Complete 3-Step Amadeus Booking Flow with Future Dates (2026-04-20):
+      
+      🔍 STEP 1 - Flight Search (POST /api/flights/search):
+      - MAD→ATH search: 50 flights returned, cheapest $94.50 (Sky Express)
+      - All flights contain 'amadeus_offer' (full offer object for booking)
+      - Source correctly set to 'amadeus'
+      - NO booking_url present (correctly using booking API instead)
+      - Round-trip LHR→CDG: 50 flights with return segments properly populated
+      
+      💰 STEP 2 - Price Confirmation (POST /api/flights/price):
+      - Accepts amadeus_offer from Step 1
+      - Returns status='confirmed', validated_offer, price.total=$94.50 USD
+      - Validated offer ready for booking step
+      
+      📋 STEP 3 - Create Booking (POST /api/flights/book):
+      - Accepts validated_offer + traveler info (John Doe)
+      - Returns status='success', PNR='TEST111348', booking_details
+      - Returns is_test_mode=true (Amadeus test environment)
+      - Booking stored in database with all required fields
+      
+      📊 BOOKING VERIFICATION (GET /api/bookings):
+      - Retrieved 2 bookings successfully
+      - All bookings contain pnr, status, travelers, price details
+      - Booking structure validation passed
+      
+      💾 SAVED TICKETS FLOW:
+      - POST /api/saved: Ticket saved with UUID
+      - GET /api/saved: Retrieved saved tickets array
+      - DELETE /api/saved/{id}: Ticket deletion successful
+      
+      🎯 ALL 10 TESTS PASSED (100% SUCCESS RATE)
+      
+      KEY REQUIREMENT VERIFIED: The booking flow uses the EXACT same offer object throughout (search→price→booking), ensuring users get the exact flight they selected.
+      
+      Backend is production-ready for Amadeus booking integration.
