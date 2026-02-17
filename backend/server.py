@@ -309,8 +309,10 @@ Focus on accuracy: real airline names, real flight number formats, realistic tim
         # Attach REAL working booking links to each flight
         for flight in flights:
             flight["booking_links"] = booking_links
-            # Primary booking link = Trip.com (exact ticket pre-selected experience)
-            flight["booking_url"] = booking_links["trip_com"]
+            # Pick best primary platform based on route region
+            primary = _get_primary_booking_platform(req.from_airport, req.to_airport)
+            flight["booking_url"] = booking_links.get(primary, booking_links.get("google_flights", ""))
+            flight["primary_platform"] = primary
 
         return {"flights": flights, "search_id": search_record.id, "booking_links": booking_links}
     except json.JSONDecodeError:
