@@ -118,11 +118,14 @@ backend:
     file: "backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: true
         agent: "main"
         comment: "Integrated Amadeus Flight Search API to replace AI-generated fake URLs. API returns real flight data from Amadeus test environment. Tested with MAD-ATH and NYC-LAX routes successfully."
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED: Amadeus API integration working perfectly. Tested MAD-ATH (20 flights, $94.5), NYC-LAX (20 flights with US airlines), and LHR-CDG round-trip (20 outbound + 20 return flights). All flights have real airline data, proper pricing, and source='amadeus'. API credentials configured correctly."
 
   - task: "Booking Links Generation"
     implemented: true
@@ -130,11 +133,14 @@ backend:
     file: "backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: true
         agent: "main"
         comment: "Booking links now point to real aggregator sites (Kayak, Momondo, Google Flights, Expedia, Trip.com) with pre-filled search parameters."
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED: Booking links generation working correctly. All 5 platforms (Google Flights, Kayak, Momondo, Expedia, Trip.com) generate proper URLs with pre-filled search parameters. Primary booking URL correctly points to Kayak. URLs are properly formatted and include route, dates, and passenger count."
 
   - task: "Airport Database and Search"
     implemented: true
@@ -147,30 +153,39 @@ backend:
       - working: true
         agent: "main"
         comment: "Airport database loaded with 337 airports. Search endpoint works correctly."
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED: Airport database contains 337 airports as expected. Search functionality works correctly - JFK search returns exact match. Both /api/airports (all airports) and /api/airports/search endpoints functioning properly."
 
   - task: "Save/Favorite Tickets"
     implemented: true
-    working: "NA"
+    working: true
     file: "backend/server.py"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Endpoints exist for saving/getting/deleting saved tickets. Needs testing."
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED: Save/favorite tickets functionality working correctly. POST /api/saved successfully saves tickets with UUID, GET /api/saved retrieves saved tickets, DELETE /api/saved/{id} removes tickets properly. All endpoints return expected responses."
 
   - task: "Search History"
     implemented: true
-    working: "NA"
+    working: true
     file: "backend/server.py"
     stuck_count: 0
     priority: "low"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Search history endpoints exist. Needs testing."
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED: Search history functionality working correctly. GET /api/searches returns array of past searches with proper metadata (from_airport, to_airport, dates, passengers, trip_type, timestamps). Search records are automatically created during flight searches."
 
 frontend:
   - task: "Flight Search UI"
