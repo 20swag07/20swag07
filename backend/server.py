@@ -545,8 +545,8 @@ async def create_booking(req: CreateBookingRequest):
         # The Amadeus SDK expects flightOffers and travelers as separate arguments
         # Call Amadeus Flight Orders API
         response = amadeus_client.booking.flight_orders.post(
-            flights=[req.amadeus_offer],
-            travelers=travelers
+            req.amadeus_offer,  # flight offer(s)
+            travelers  # traveler list
         )
         
         booking_data = response.data if hasattr(response, 'data') else None
