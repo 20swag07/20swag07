@@ -392,8 +392,8 @@ export default function ResultsScreen() {
             <Text style={[styles.saveBtnText, isSaved && { color: '#ef4444' }]}>{isSaved ? 'Saved!' : 'Save'}</Text>
           </TouchableOpacity>
           <TouchableOpacity testID={`book-flight-${index}`} style={styles.bookBtn}
-            onPress={() => openUrl(item.booking_url || item.booking_links?.skyscanner || '')} activeOpacity={0.8}>
-            <Text style={styles.bookBtnText}>Book on Skyscanner</Text>
+            onPress={() => openUrl(item.booking_url || item.booking_links?.kayak || item.booking_links?.google_flights || '')} activeOpacity={0.8}>
+            <Text style={styles.bookBtnText}>Book on {PLATFORM_LABELS[item.primary_platform] || 'Kayak'}</Text>
             <ExternalLink color="#09090b" size={16} />
           </TouchableOpacity>
         </View>
