@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
-import { View, StyleSheet } from 'react-native';
-import { Search, Clock } from 'lucide-react-native';
+import { StyleSheet } from 'react-native';
+import { Search, Clock, Heart } from 'lucide-react-native';
 
 function SearchIcon({ color, size }: { color: string; size: number }) {
   return <Search color={color} size={size} />;
@@ -8,6 +8,10 @@ function SearchIcon({ color, size }: { color: string; size: number }) {
 
 function ClockIcon({ color, size }: { color: string; size: number }) {
   return <Clock color={color} size={size} />;
+}
+
+function HeartIcon({ color, size }: { color: string; size: number }) {
+  return <Heart color={color} size={size} />;
 }
 
 export default function TabLayout() {
@@ -21,20 +25,9 @@ export default function TabLayout() {
         tabBarLabelStyle: styles.tabLabel,
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Search',
-          tabBarIcon: SearchIcon,
-        }}
-      />
-      <Tabs.Screen
-        name="history"
-        options={{
-          title: 'History',
-          tabBarIcon: ClockIcon,
-        }}
-      />
+      <Tabs.Screen name="index" options={{ title: 'Search', tabBarIcon: SearchIcon }} />
+      <Tabs.Screen name="saved" options={{ title: 'Saved', tabBarIcon: HeartIcon }} />
+      <Tabs.Screen name="history" options={{ title: 'History', tabBarIcon: ClockIcon }} />
     </Tabs>
   );
 }
