@@ -68,23 +68,106 @@ REGIONAL_SITES = {
 
 
 def _build_booking_links(from_code: str, to_code: str, date: str, passengers: int, return_date: str = None) -> dict:
-    """Build REAL, WORKING booking URLs using independent travel platforms (NO Skyscanner)."""
+    """Build region-aware booking URLs from airline & travel sites worldwide. NO Skyscanner."""
     from_info = AIRPORT_BY_CODE.get(from_code, {})
     to_info = AIRPORT_BY_CODE.get(to_code, {})
-    from_city = from_info.get('city', from_code).replace(' ', '+')
-    to_city = to_info.get('city', to_code).replace(' ', '+')
-    from_city_clean = from_info.get('city', from_code).replace(' ', '-').lower()
-    to_city_clean = to_info.get('city', to_code).replace(' ', '-').lower()
-    flight_type = 'roundtrip' if return_date else 'oneway'
+    from_region = from_info.get('region', '')
+    to_region = to_info.get('region', '')
+    from_country = from_info.get('country', '')
+    to_country = to_info.get('country', '')
+    ret = ('/' + return_date) if return_date else ''
+    ft = 'roundtrip' if return_date else 'oneway'
+    fc = from_info.get('city', from_code).replace(' ', '-').lower()
+    tc = to_info.get('city', to_code).replace(' ', '-').lower()
 
+    # Global sites (always included)
     links = {
-        "trip_com": f"https://www.trip.com/flights/{from_city_clean}-to-{to_city_clean}/tickets-{from_code.lower()}-{to_code.lower()}?dcity={from_code}&acity={to_code}&ddate={date}&rdate={return_date or ''}&flighttype={flight_type}&class=y&lowpricesource=searchform&quantity={passengers}",
         "google_flights": f"https://www.google.com/travel/flights?q=flights+from+{from_code}+to+{to_code}+on+{date}+{passengers}+passenger+economy&curr=USD",
-        "kayak": f"https://www.kayak.com/flights/{from_code}-{to_code}/{date}{('/' + return_date) if return_date else ''}?sort=price_a&adults={passengers}",
-        "momondo": f"https://www.momondo.com/flight-search/{from_code}-{to_code}/{date}{('/' + return_date) if return_date else ''}?sort=price_a&adults={passengers}",
-        "wego": f"https://www.wego.com/flights/{from_code}/{to_code}/{date}?adults={passengers}&cabin_class=economy&sort=price",
+        "kayak": f"https://www.kayak.com/flights/{from_code}-{to_code}/{date}{ret}?sort=price_a&adults={passengers}",
+        "momondo": f"https://www.momondo.com/flight-search/{from_code}-{to_code}/{date}{ret}?sort=price_a&adults={passengers}",
     }
+
+    # Asian ticket sites
+    if from_region == 'Asia' or to_region == 'Asia':
+        links["trip_com"] = f"https://www.trip.com/flights/{fc}-to-{tc}/tickets-{from_code.lower()}-{to_code.lower()}?dcity={from_code}&acity={to_code}&ddate={date}&rdate={return_date or ''}&flighttype={ft}&class=y&quantity={passengers}"
+        links["traveloka"] = f"https://www.traveloka.com/en-sg/flight/fullsearch?ap={from_code}.{to_code}&dt={date.replace('-','.')}&ps={passengers}.0.0&sc=ECONOMY"
+        links["wego"] = f"https://www.wego.com/flights/{from_code}/{to_code}/{date}?adults={passengers}&cabin_class=economy&sort=price"
+    if from_country in ['India'] or to_country in ['India']:
+        links["cleartrip"] = f"https://www.cleartrip.com/flights/results?adults={passengers}&childs=0&infants=0&class=Economy&depart_date={date}&from={from_code}&to={to_code}&intl={'y' if from_country != to_country else 'n'}"
+        links["makemytrip"] = f"https://www.makemytrip.com/flight/search?itinerary={from_code}-{to_code}-{date}&tripType=O&paxType=A-{passengers}_C-0_I-0&cabinClass=E&sTime=202601010000&eTime=202612312359"
+    if from_country in ['Japan'] or to_country in ['Japan']:
+        links["skyticket"] = f"https://skyticket.jp/flights/{from_code}-{to_code}/?departure_date={date}&adults={passengers}"
+    if from_country in ['South Korea'] or to_country in ['South Korea']:
+        links["naver_flights"] = f"https://flight.naver.com/flights/international/{from_code}-{to_code}-{date.replace('-','')}?adult={passengers}&fareType=Y"
+    if from_country in ['Thailand', 'Malaysia', 'Indonesia', 'Philippines', 'Vietnam'] or to_country in ['Thailand', 'Malaysia', 'Indonesia', 'Philippines', 'Vietnam']:
+        links["traveloka"] = f"https://www.traveloka.com/en-sg/flight/fullsearch?ap={from_code}.{to_code}&dt={date.replace('-','.')}&ps={passengers}.0.0&sc=ECONOMY"
+
+    # European ticket sites
+    if from_region == 'Europe' or to_region == 'Europe':
+        links["opodo"] = f"https://www.opodo.com/flights/{from_code}/{to_code}/{date}/{passengers}adults/economy/search"
+        links["edreams"] = f"https://www.edreams.com/travel/#/results/type=O;dep={date};from={from_code};to={to_code};pa={passengers};sc=economy"
+        links["lastminute"] = f"https://www.lastminute.com/flights/{from_code}-{to_code}/{date}?pax={passengers}"
+    if from_country in ['Norway', 'Sweden', 'Denmark', 'Finland']:
+        links["norwegian"] = f"https://www.norwegian.com/en/booking/flight-offers/?AdultCount={passengers}&D_City={from_code}&A_City={to_code}&D_Day={date[8:10]}&D_Month={date[0:4]}{date[5:7]}&TripType={'2' if return_date else '1'}"
+        links["sas"] = f"https://www.flysas.com/en/book/flights?from={from_code}&to={to_code}&outDate={date}&adt={passengers}"
+    if from_country in ['United Kingdom', 'Ireland']:
+        links["easyjet"] = f"https://www.easyjet.com/en/booking/select-flight?origin={from_code}&destination={to_code}&outboundDate={date}&adults={passengers}"
+        links["jet2"] = f"https://www.jet2.com/flights?from={from_code}&to={to_code}&depart={date}&adults={passengers}"
+    if from_country in ['Germany', 'Austria', 'Switzerland']:
+        links["eurowings"] = f"https://www.eurowings.com/en/booking/flights/search?origin={from_code}&destination={to_code}&outboundDate={date}&adultCount={passengers}"
+    if from_country in ['Spain'] or to_country in ['Spain']:
+        links["vueling"] = f"https://www.vueling.com/en/booking/select?origin={from_code}&destination={to_code}&outbound={date}&adults={passengers}"
+
+    # Americas ticket sites
+    if from_region == 'North America' or to_region == 'North America' or from_region == 'South America' or to_region == 'South America':
+        links["cheapoair"] = f"https://www.cheapoair.com/flights/cheap-flights-from-{from_code}-to-{to_code}/?departDate={date}&pax={passengers}"
+        links["priceline"] = f"https://www.priceline.com/m/fly/search/{from_code}-{to_code}-{date.replace('-','')}/{passengers}/?cabin-class=ECO"
+    if from_country == 'United States' or to_country == 'United States':
+        links["orbitz"] = f"https://www.orbitz.com/Flights-search?trip=oneway&leg1=from:{from_code},to:{to_code},departure:{date}TANYT&passengers=adults:{passengers}&options=sortby:price"
+    if from_country in ['Brazil'] or to_country in ['Brazil']:
+        links["decolar"] = f"https://www.decolar.com/shop/flights/results/oneway/{from_code}/{to_code}/{date}/{passengers}/0/0/NA/NA/NA/NA"
+    if from_country in ['Mexico'] or to_country in ['Mexico']:
+        links["volaris"] = f"https://www.volaris.com/en/flight/select?from={from_code}&to={to_code}&departure={date}&passengers={passengers}"
+
+    # Middle East & Africa ticket sites
+    if from_region == 'Middle East' or to_region == 'Middle East':
+        links["wego"] = f"https://www.wego.com/flights/{from_code}/{to_code}/{date}?adults={passengers}&cabin_class=economy&sort=price"
+        links["almosafer"] = f"https://www.almosafer.com/en/flights/search?from={from_code}&to={to_code}&date={date}&adults={passengers}&class=Economy"
+    if from_region == 'Africa' or to_region == 'Africa':
+        links["travelstart"] = f"https://www.travelstart.com/flights/{from_code}/{to_code}/{date}/?adults={passengers}&cabin=economy"
+
+    # Oceania ticket sites
+    if from_region == 'Oceania' or to_region == 'Oceania':
+        links["webjet"] = f"https://www.webjet.com.au/flights/{from_code}-to-{to_code}/{date}/?adults={passengers}&cabin=Economy"
+        links["flightcentre"] = f"https://www.flightcentre.com.au/flights/{from_code}/{to_code}/{date}?adults={passengers}"
+
     return links
+
+
+def _get_primary_booking_platform(from_code: str, to_code: str) -> str:
+    """Pick the best primary booking platform based on route region."""
+    from_info = AIRPORT_BY_CODE.get(from_code, {})
+    to_info = AIRPORT_BY_CODE.get(to_code, {})
+    from_region = from_info.get('region', '')
+    to_region = to_info.get('region', '')
+    from_country = from_info.get('country', '')
+
+    # Region-specific primaries
+    if from_country in ['Norway', 'Sweden', 'Denmark', 'Finland']:
+        return 'norwegian'
+    if from_region == 'Asia':
+        return 'trip_com'
+    if from_region == 'Europe':
+        return 'opodo'
+    if from_region == 'Middle East':
+        return 'wego'
+    if from_region == 'Oceania':
+        return 'webjet'
+    if from_country in ['Brazil']:
+        return 'decolar'
+    if from_region in ['North America', 'South America']:
+        return 'kayak'
+    return 'google_flights'
 
 
 class FlightSearchRequest(BaseModel):
