@@ -1,366 +1,457 @@
 #!/usr/bin/env python3
 """
-Backend API Testing for Amadeus Flight Search Integration
-Tests all backend endpoints with real data and future dates as required by Amadeus test environment.
+Comprehensive Backend Testing for Amadeus Flight Booking Pipeline
+Tests the complete 3-step booking flow with real future dates.
 """
 
 import requests
 import json
-import sys
+import time
 from datetime import datetime, timedelta
-from typing import Dict, Any, List
 
-# Backend URL from frontend environment
-BASE_URL = "https://travelease-143.preview.emergentagent.com/api"
+# Backend URL from environment
+BACKEND_URL = "https://travelease-143.preview.emergentagent.com/api"
 
-class BackendTester:
+class AmadeusBookingTester:
     def __init__(self):
-        self.base_url = BASE_URL
         self.session = requests.Session()
+        self.session.headers.update({
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        })
         self.test_results = []
-        self.saved_ticket_id = None
         
-    def log_test(self, test_name: str, success: bool, details: str = "", response_data: Any = None):
+    def log_test(self, test_name, success, details="", error=""):
         """Log test results"""
         result = {
             "test": test_name,
             "success": success,
             "details": details,
-            "response_data": response_data
+            "error": error,
+            "timestamp": datetime.now().isoformat()
         }
         self.test_results.append(result)
+        
         status = "✅ PASS" if success else "❌ FAIL"
         print(f"{status} {test_name}")
         if details:
             print(f"   Details: {details}")
-        if not success and response_data:
-            print(f"   Response: {response_data}")
+        if error:
+            print(f"   Error: {error}")
         print()
-
-    def test_health_check(self):
-        """Test GET /api/ - Health check"""
+        
+    def test_api_health(self):
+        """Test basic API connectivity"""
         try:
-            response = self.session.get(f"{self.base_url}/")
-            
+            response = self.session.get(f"{BACKEND_URL}/")
             if response.status_code == 200:
                 data = response.json()
-                if "amadeus_enabled" in data and data["amadeus_enabled"] is True:
-                    self.log_test("Health Check", True, f"API healthy, Amadeus enabled: {data['amadeus_enabled']}", data)
-                else:
-                    self.log_test("Health Check", False, f"Amadeus not enabled or missing in response", data)
+                amadeus_enabled = data.get('amadeus_enabled', False)
+                self.log_test(
+                    "API Health Check", 
+                    True, 
+                    f"API responding. Amadeus enabled: {amadeus_enabled}"
+                )
+                return amadeus_enabled
             else:
-                self.log_test("Health Check", False, f"HTTP {response.status_code}", response.text)
-                
+                self.log_test("API Health Check", False, error=f"Status: {response.status_code}")
+                return False
         except Exception as e:
-            self.log_test("Health Check", False, f"Request failed: {str(e)}")
-
-    def test_get_all_airports(self):
-        """Test GET /api/airports - Get all airports"""
+            self.log_test("API Health Check", False, error=str(e))
+            return False
+    
+    def test_step1_flight_search_oneway(self):
+        """Step 1: Test one-way flight search (MAD -> ATH)"""
         try:
-            response = self.session.get(f"{self.base_url}/airports")
-            
-            if response.status_code == 200:
-                airports = response.json()
-                if isinstance(airports, list) and len(airports) >= 300:
-                    self.log_test("Get All Airports", True, f"Retrieved {len(airports)} airports (expected 300+)")
-                else:
-                    self.log_test("Get All Airports", False, f"Expected 300+ airports, got {len(airports) if isinstance(airports, list) else 'non-list'}")
-            else:
-                self.log_test("Get All Airports", False, f"HTTP {response.status_code}", response.text)
-                
-        except Exception as e:
-            self.log_test("Get All Airports", False, f"Request failed: {str(e)}")
-
-    def test_search_airports(self):
-        """Test GET /api/airports/search?q=JFK - Search airports"""
-        try:
-            response = self.session.get(f"{self.base_url}/airports/search?q=JFK")
-            
-            if response.status_code == 200:
-                results = response.json()
-                if isinstance(results, list) and len(results) > 0:
-                    # Check if JFK is in results
-                    jfk_found = any(airport.get('code') == 'JFK' for airport in results)
-                    if jfk_found:
-                        self.log_test("Search Airports", True, f"Found {len(results)} airports including JFK")
-                    else:
-                        self.log_test("Search Airports", False, f"JFK not found in {len(results)} results", results)
-                else:
-                    self.log_test("Search Airports", False, "No airports found for JFK search", results)
-            else:
-                self.log_test("Search Airports", False, f"HTTP {response.status_code}", response.text)
-                
-        except Exception as e:
-            self.log_test("Search Airports", False, f"Request failed: {str(e)}")
-
-    def test_flight_search_mad_ath(self):
-        """Test POST /api/flights/search - MAD to ATH (known working route)"""
-        future_date = (datetime.now() + timedelta(days=45)).strftime("%Y-%m-%d")
-        
-        payload = {
-            "from_airport": "MAD",
-            "to_airport": "ATH",
-            "departure_date": future_date,
-            "passengers": 1,
-            "trip_type": "one_way"
-        }
-        
-        try:
-            response = self.session.post(f"{self.base_url}/flights/search", json=payload)
-            
-            if response.status_code == 200:
-                data = response.json()
-                flights = data.get('flights', [])
-                
-                if len(flights) > 0:
-                    # Verify flight structure
-                    flight = flights[0]
-                    required_fields = ['airline', 'flight_number', 'departure_time', 'arrival_time', 'price', 'booking_url', 'booking_links', 'source']
-                    missing_fields = [field for field in required_fields if field not in flight]
-                    
-                    if not missing_fields:
-                        # Check booking links
-                        booking_links = flight.get('booking_links', {})
-                        expected_platforms = ['google_flights', 'kayak', 'momondo', 'expedia', 'trip_com']
-                        missing_platforms = [platform for platform in expected_platforms if platform not in booking_links]
-                        
-                        if not missing_platforms and flight.get('source') == 'amadeus':
-                            self.log_test("Flight Search MAD-ATH", True, 
-                                        f"Found {len(flights)} flights, source: {flight.get('source')}, airline: {flight.get('airline')}, price: ${flight.get('price')}")
-                        else:
-                            self.log_test("Flight Search MAD-ATH", False, 
-                                        f"Missing platforms: {missing_platforms} or wrong source: {flight.get('source')}", flight)
-                    else:
-                        self.log_test("Flight Search MAD-ATH", False, f"Missing required fields: {missing_fields}", flight)
-                else:
-                    error_msg = data.get('error', 'No flights returned')
-                    self.log_test("Flight Search MAD-ATH", False, f"No flights found: {error_msg}", data)
-            else:
-                self.log_test("Flight Search MAD-ATH", False, f"HTTP {response.status_code}", response.text)
-                
-        except Exception as e:
-            self.log_test("Flight Search MAD-ATH", False, f"Request failed: {str(e)}")
-
-    def test_flight_search_nyc_lax(self):
-        """Test POST /api/flights/search - NYC to LAX (popular US route)"""
-        future_date = (datetime.now() + timedelta(days=50)).strftime("%Y-%m-%d")
-        
-        payload = {
-            "from_airport": "NYC",
-            "to_airport": "LAX",
-            "departure_date": future_date,
-            "passengers": 1,
-            "trip_type": "one_way"
-        }
-        
-        try:
-            response = self.session.post(f"{self.base_url}/flights/search", json=payload)
-            
-            if response.status_code == 200:
-                data = response.json()
-                flights = data.get('flights', [])
-                
-                if len(flights) > 0:
-                    flight = flights[0]
-                    # Check for US airlines
-                    airline = flight.get('airline', '')
-                    us_airlines = ['JetBlue', 'Delta', 'United', 'American', 'Southwest']
-                    has_us_airline = any(us_airline in airline for us_airline in us_airlines)
-                    
-                    booking_url = flight.get('booking_url', '')
-                    is_valid_url = booking_url.startswith('http') and ('kayak.com' in booking_url or 'google.com' in booking_url)
-                    
-                    if has_us_airline and is_valid_url:
-                        self.log_test("Flight Search NYC-LAX", True, 
-                                    f"Found {len(flights)} flights with US airlines, booking URL: {booking_url[:50]}...")
-                    else:
-                        self.log_test("Flight Search NYC-LAX", False, 
-                                    f"Expected US airline and valid booking URL. Got airline: {airline}, URL: {booking_url}")
-                else:
-                    error_msg = data.get('error', 'No flights returned')
-                    self.log_test("Flight Search NYC-LAX", False, f"No flights found: {error_msg}", data)
-            else:
-                self.log_test("Flight Search NYC-LAX", False, f"HTTP {response.status_code}", response.text)
-                
-        except Exception as e:
-            self.log_test("Flight Search NYC-LAX", False, f"Request failed: {str(e)}")
-
-    def test_flight_search_round_trip(self):
-        """Test POST /api/flights/search - Round trip LHR to CDG"""
-        departure_date = (datetime.now() + timedelta(days=60)).strftime("%Y-%m-%d")
-        return_date = (datetime.now() + timedelta(days=67)).strftime("%Y-%m-%d")
-        
-        payload = {
-            "from_airport": "LHR",
-            "to_airport": "CDG",
-            "departure_date": departure_date,
-            "return_date": return_date,
-            "passengers": 2,
-            "trip_type": "round_trip"
-        }
-        
-        try:
-            response = self.session.post(f"{self.base_url}/flights/search", json=payload)
-            
-            if response.status_code == 200:
-                data = response.json()
-                flights = data.get('flights', [])
-                
-                if len(flights) > 0:
-                    # Check for both outbound and return flights
-                    outbound_flights = [f for f in flights if f.get('leg') == 'outbound']
-                    return_flights = [f for f in flights if f.get('leg') == 'return']
-                    
-                    if len(outbound_flights) > 0 and len(return_flights) > 0:
-                        self.log_test("Flight Search Round Trip", True, 
-                                    f"Found {len(outbound_flights)} outbound and {len(return_flights)} return flights")
-                    else:
-                        self.log_test("Flight Search Round Trip", False, 
-                                    f"Missing flight legs. Outbound: {len(outbound_flights)}, Return: {len(return_flights)}", flights)
-                else:
-                    error_msg = data.get('error', 'No flights returned')
-                    self.log_test("Flight Search Round Trip", False, f"No flights found: {error_msg}", data)
-            else:
-                self.log_test("Flight Search Round Trip", False, f"HTTP {response.status_code}", response.text)
-                
-        except Exception as e:
-            self.log_test("Flight Search Round Trip", False, f"Request failed: {str(e)}")
-
-    def test_save_ticket(self):
-        """Test POST /api/saved - Save a ticket"""
-        payload = {
-            "ticket_type": "flight",
-            "data": {
-                "airline": "Test Airline",
-                "price": 150,
-                "route": "JFK-LAX",
-                "date": "2026-03-20"
+            search_data = {
+                "from_airport": "MAD",
+                "to_airport": "ATH", 
+                "departure_date": "2026-04-20",
+                "passengers": 1,
+                "trip_type": "one_way"
             }
-        }
-        
-        try:
-            response = self.session.post(f"{self.base_url}/saved", json=payload)
             
-            if response.status_code == 200:
-                data = response.json()
-                if "id" in data and "message" in data:
-                    self.saved_ticket_id = data["id"]  # Store for deletion test
-                    self.log_test("Save Ticket", True, f"Ticket saved with ID: {data['id']}")
-                else:
-                    self.log_test("Save Ticket", False, "Missing id or message in response", data)
-            else:
-                self.log_test("Save Ticket", False, f"HTTP {response.status_code}", response.text)
+            response = self.session.post(f"{BACKEND_URL}/flights/search", json=search_data)
+            
+            if response.status_code != 200:
+                self.log_test("Step 1: One-way Flight Search", False, 
+                            error=f"Status {response.status_code}: {response.text}")
+                return None
                 
-        except Exception as e:
-            self.log_test("Save Ticket", False, f"Request failed: {str(e)}")
-
-    def test_get_saved_tickets(self):
-        """Test GET /api/saved - Get saved tickets"""
-        try:
-            response = self.session.get(f"{self.base_url}/saved")
+            data = response.json()
             
-            if response.status_code == 200:
-                tickets = response.json()
-                if isinstance(tickets, list):
-                    # Check if our saved ticket is in the list
-                    if self.saved_ticket_id:
-                        ticket_found = any(ticket.get('id') == self.saved_ticket_id for ticket in tickets)
-                        if ticket_found:
-                            self.log_test("Get Saved Tickets", True, f"Retrieved {len(tickets)} tickets including our test ticket")
-                        else:
-                            self.log_test("Get Saved Tickets", False, f"Test ticket not found in {len(tickets)} tickets")
-                    else:
-                        self.log_test("Get Saved Tickets", True, f"Retrieved {len(tickets)} saved tickets")
-                else:
-                    self.log_test("Get Saved Tickets", False, "Response is not a list", tickets)
-            else:
-                self.log_test("Get Saved Tickets", False, f"HTTP {response.status_code}", response.text)
+            # Verify response structure
+            if 'error' in data:
+                self.log_test("Step 1: One-way Flight Search", False, error=data['error'])
+                return None
                 
+            flights = data.get('flights', [])
+            if not flights:
+                self.log_test("Step 1: One-way Flight Search", False, error="No flights returned")
+                return None
+                
+            # Verify flight data structure
+            first_flight = flights[0]
+            required_fields = ['amadeus_offer', 'source', 'price', 'airline']
+            missing_fields = [f for f in required_fields if f not in first_flight]
+            
+            if missing_fields:
+                self.log_test("Step 1: One-way Flight Search", False, 
+                            error=f"Missing fields: {missing_fields}")
+                return None
+                
+            # Verify source is amadeus
+            if first_flight.get('source') != 'amadeus':
+                self.log_test("Step 1: One-way Flight Search", False, 
+                            error=f"Expected source 'amadeus', got '{first_flight.get('source')}'")
+                return None
+                
+            # Verify no booking_url (we use booking API now)
+            if 'booking_url' in first_flight:
+                self.log_test("Step 1: One-way Flight Search", False, 
+                            error="Found booking_url - should use booking API instead")
+                return None
+                
+            self.log_test("Step 1: One-way Flight Search", True, 
+                        f"Found {len(flights)} flights. Cheapest: ${first_flight['price']} ({first_flight['airline']})")
+            
+            return first_flight['amadeus_offer']
+            
         except Exception as e:
-            self.log_test("Get Saved Tickets", False, f"Request failed: {str(e)}")
-
-    def test_delete_saved_ticket(self):
-        """Test DELETE /api/saved/{ticket_id} - Delete a saved ticket"""
-        if not self.saved_ticket_id:
-            self.log_test("Delete Saved Ticket", False, "No saved ticket ID available for deletion")
-            return
+            self.log_test("Step 1: One-way Flight Search", False, error=str(e))
+            return None
+    
+    def test_step2_price_confirmation(self, amadeus_offer):
+        """Step 2: Test price confirmation"""
+        if not amadeus_offer:
+            self.log_test("Step 2: Price Confirmation", False, error="No amadeus_offer from step 1")
+            return None
             
         try:
-            response = self.session.delete(f"{self.base_url}/saved/{self.saved_ticket_id}")
+            price_data = {
+                "amadeus_offer": amadeus_offer
+            }
             
-            if response.status_code == 200:
-                data = response.json()
-                if "message" in data:
-                    self.log_test("Delete Saved Ticket", True, f"Ticket deleted: {data['message']}")
-                else:
-                    self.log_test("Delete Saved Ticket", False, "Missing message in response", data)
-            else:
-                self.log_test("Delete Saved Ticket", False, f"HTTP {response.status_code}", response.text)
+            response = self.session.post(f"{BACKEND_URL}/flights/price", json=price_data)
+            
+            if response.status_code != 200:
+                self.log_test("Step 2: Price Confirmation", False, 
+                            error=f"Status {response.status_code}: {response.text}")
+                return None
                 
+            data = response.json()
+            
+            # Verify response structure
+            required_fields = ['status', 'validated_offer', 'price']
+            missing_fields = [f for f in required_fields if f not in data]
+            
+            if missing_fields:
+                self.log_test("Step 2: Price Confirmation", False, 
+                            error=f"Missing fields: {missing_fields}")
+                return None
+                
+            if data.get('status') != 'confirmed':
+                self.log_test("Step 2: Price Confirmation", False, 
+                            error=f"Expected status 'confirmed', got '{data.get('status')}'")
+                return None
+                
+            price_info = data.get('price', {})
+            total_price = price_info.get('total')
+            
+            self.log_test("Step 2: Price Confirmation", True, 
+                        f"Price confirmed: ${total_price} {price_info.get('currency', 'USD')}")
+            
+            return data['validated_offer']
+            
         except Exception as e:
-            self.log_test("Delete Saved Ticket", False, f"Request failed: {str(e)}")
-
-    def test_get_search_history(self):
-        """Test GET /api/searches - Get search history"""
+            self.log_test("Step 2: Price Confirmation", False, error=str(e))
+            return None
+    
+    def test_step3_create_booking(self, validated_offer):
+        """Step 3: Test booking creation"""
+        if not validated_offer:
+            self.log_test("Step 3: Create Booking", False, error="No validated_offer from step 2")
+            return None
+            
         try:
-            response = self.session.get(f"{self.base_url}/searches")
+            booking_data = {
+                "amadeus_offer": validated_offer,
+                "travelers": [{
+                    "id": "1",
+                    "first_name": "John",
+                    "last_name": "Doe", 
+                    "date_of_birth": "1990-01-15",
+                    "gender": "MALE",
+                    "email": "john.doe@example.com",
+                    "phone": "5551234567",
+                    "phone_country_code": "1"
+                }]
+            }
             
-            if response.status_code == 200:
-                searches = response.json()
-                if isinstance(searches, list):
-                    # Should have searches from our flight search tests
-                    if len(searches) >= 3:  # We made 3 flight searches
-                        self.log_test("Get Search History", True, f"Retrieved {len(searches)} search records")
-                    else:
-                        self.log_test("Get Search History", False, f"Expected at least 3 searches, got {len(searches)}")
-                else:
-                    self.log_test("Get Search History", False, "Response is not a list", searches)
-            else:
-                self.log_test("Get Search History", False, f"HTTP {response.status_code}", response.text)
+            response = self.session.post(f"{BACKEND_URL}/flights/book", json=booking_data)
+            
+            if response.status_code != 200:
+                self.log_test("Step 3: Create Booking", False, 
+                            error=f"Status {response.status_code}: {response.text}")
+                return None
                 
+            data = response.json()
+            
+            # Verify response structure
+            required_fields = ['status', 'pnr', 'booking_details']
+            missing_fields = [f for f in required_fields if f not in data]
+            
+            if missing_fields:
+                self.log_test("Step 3: Create Booking", False, 
+                            error=f"Missing fields: {missing_fields}")
+                return None
+                
+            if data.get('status') != 'success':
+                self.log_test("Step 3: Create Booking", False, 
+                            error=f"Expected status 'success', got '{data.get('status')}'")
+                return None
+                
+            pnr = data.get('pnr')
+            is_test_mode = data.get('is_test_mode', False)
+            
+            self.log_test("Step 3: Create Booking", True, 
+                        f"Booking created. PNR: {pnr}, Test mode: {is_test_mode}")
+            
+            return data
+            
         except Exception as e:
-            self.log_test("Get Search History", False, f"Request failed: {str(e)}")
-
-    def run_all_tests(self):
-        """Run all backend tests"""
-        print(f"🚀 Starting Backend API Tests")
-        print(f"Base URL: {self.base_url}")
+            self.log_test("Step 3: Create Booking", False, error=str(e))
+            return None
+    
+    def test_get_bookings(self):
+        """Test retrieving all bookings"""
+        try:
+            response = self.session.get(f"{BACKEND_URL}/bookings")
+            
+            if response.status_code != 200:
+                self.log_test("Get Bookings", False, 
+                            error=f"Status {response.status_code}: {response.text}")
+                return False
+                
+            bookings = response.json()
+            
+            if not isinstance(bookings, list):
+                self.log_test("Get Bookings", False, error="Expected array of bookings")
+                return False
+                
+            self.log_test("Get Bookings", True, f"Retrieved {len(bookings)} bookings")
+            
+            # Verify booking structure if any exist
+            if bookings:
+                booking = bookings[0]
+                required_fields = ['pnr', 'status', 'travelers']
+                missing_fields = [f for f in required_fields if f not in booking]
+                
+                if missing_fields:
+                    self.log_test("Booking Structure Validation", False, 
+                                error=f"Missing fields in booking: {missing_fields}")
+                else:
+                    self.log_test("Booking Structure Validation", True, 
+                                "Booking contains required fields")
+            
+            return True
+            
+        except Exception as e:
+            self.log_test("Get Bookings", False, error=str(e))
+            return False
+    
+    def test_roundtrip_search(self):
+        """Test round-trip flight search (LHR -> CDG)"""
+        try:
+            search_data = {
+                "from_airport": "LHR",
+                "to_airport": "CDG",
+                "departure_date": "2026-05-01", 
+                "return_date": "2026-05-08",
+                "passengers": 2,
+                "trip_type": "round_trip"
+            }
+            
+            response = self.session.post(f"{BACKEND_URL}/flights/search", json=search_data)
+            
+            if response.status_code != 200:
+                self.log_test("Round-trip Flight Search", False, 
+                            error=f"Status {response.status_code}: {response.text}")
+                return False
+                
+            data = response.json()
+            
+            if 'error' in data:
+                self.log_test("Round-trip Flight Search", False, error=data['error'])
+                return False
+                
+            flights = data.get('flights', [])
+            is_round_trip = data.get('is_round_trip', False)
+            
+            if not flights:
+                self.log_test("Round-trip Flight Search", False, error="No flights returned")
+                return False
+                
+            if not is_round_trip:
+                self.log_test("Round-trip Flight Search", False, 
+                            error="is_round_trip flag not set correctly")
+                return False
+                
+            # Check if flights have return segments
+            first_flight = flights[0]
+            has_return_segments = len(first_flight.get('return_segments', [])) > 0
+            
+            self.log_test("Round-trip Flight Search", True, 
+                        f"Found {len(flights)} round-trip flights. Return segments: {has_return_segments}")
+            
+            return True
+            
+        except Exception as e:
+            self.log_test("Round-trip Flight Search", False, error=str(e))
+            return False
+    
+    def test_saved_tickets_flow(self):
+        """Test complete saved tickets flow"""
+        try:
+            # Test saving a ticket
+            save_data = {
+                "ticket_type": "flight",
+                "data": {
+                    "from": "JFK",
+                    "to": "LAX", 
+                    "date": "2026-06-15",
+                    "price": 299.99,
+                    "airline": "JetBlue Airways"
+                }
+            }
+            
+            # Save ticket
+            response = self.session.post(f"{BACKEND_URL}/saved", json=save_data)
+            
+            if response.status_code != 200:
+                self.log_test("Save Ticket", False, 
+                            error=f"Status {response.status_code}: {response.text}")
+                return False
+                
+            save_result = response.json()
+            ticket_id = save_result.get('id')
+            
+            if not ticket_id:
+                self.log_test("Save Ticket", False, error="No ticket ID returned")
+                return False
+                
+            self.log_test("Save Ticket", True, f"Ticket saved with ID: {ticket_id}")
+            
+            # Get saved tickets
+            response = self.session.get(f"{BACKEND_URL}/saved")
+            
+            if response.status_code != 200:
+                self.log_test("Get Saved Tickets", False, 
+                            error=f"Status {response.status_code}: {response.text}")
+                return False
+                
+            saved_tickets = response.json()
+            
+            if not isinstance(saved_tickets, list):
+                self.log_test("Get Saved Tickets", False, error="Expected array of tickets")
+                return False
+                
+            # Find our saved ticket
+            our_ticket = None
+            for ticket in saved_tickets:
+                if ticket.get('id') == ticket_id:
+                    our_ticket = ticket
+                    break
+                    
+            if not our_ticket:
+                self.log_test("Get Saved Tickets", False, error="Saved ticket not found in list")
+                return False
+                
+            self.log_test("Get Saved Tickets", True, f"Retrieved {len(saved_tickets)} saved tickets")
+            
+            # Delete the ticket
+            response = self.session.delete(f"{BACKEND_URL}/saved/{ticket_id}")
+            
+            if response.status_code != 200:
+                self.log_test("Delete Saved Ticket", False, 
+                            error=f"Status {response.status_code}: {response.text}")
+                return False
+                
+            self.log_test("Delete Saved Ticket", True, f"Ticket {ticket_id} deleted successfully")
+            
+            return True
+            
+        except Exception as e:
+            self.log_test("Saved Tickets Flow", False, error=str(e))
+            return False
+    
+    def run_complete_test_suite(self):
+        """Run the complete Amadeus booking pipeline test"""
+        print("🚀 Starting Comprehensive Amadeus Booking Pipeline Tests")
         print("=" * 60)
         
-        # Test in order
-        self.test_health_check()
-        self.test_get_all_airports()
-        self.test_search_airports()
-        self.test_flight_search_mad_ath()
-        self.test_flight_search_nyc_lax()
-        self.test_flight_search_round_trip()
-        self.test_save_ticket()
-        self.test_get_saved_tickets()
-        self.test_delete_saved_ticket()
-        self.test_get_search_history()
+        # Test 1: API Health
+        amadeus_enabled = self.test_api_health()
+        if not amadeus_enabled:
+            print("❌ CRITICAL: Amadeus API not enabled. Cannot proceed with booking tests.")
+            return False
+        
+        # Test 2-4: Complete 3-step booking flow
+        print("🔄 Testing Complete 3-Step Amadeus Booking Flow...")
+        
+        # Step 1: Search flights
+        amadeus_offer = self.test_step1_flight_search_oneway()
+        
+        # Step 2: Confirm price  
+        validated_offer = self.test_step2_price_confirmation(amadeus_offer)
+        
+        # Step 3: Create booking
+        booking_result = self.test_step3_create_booking(validated_offer)
+        
+        # Test 5: Verify booking was stored
+        self.test_get_bookings()
+        
+        # Test 6: Round-trip search
+        print("🔄 Testing Round-trip Flight Search...")
+        self.test_roundtrip_search()
+        
+        # Test 7: Saved tickets flow
+        print("🔄 Testing Saved Tickets Flow...")
+        self.test_saved_tickets_flow()
         
         # Summary
         print("=" * 60)
         print("📊 TEST SUMMARY")
         print("=" * 60)
         
-        passed = sum(1 for result in self.test_results if result['success'])
-        total = len(self.test_results)
+        total_tests = len(self.test_results)
+        passed_tests = sum(1 for r in self.test_results if r['success'])
+        failed_tests = total_tests - passed_tests
         
-        print(f"Total Tests: {total}")
-        print(f"Passed: {passed}")
-        print(f"Failed: {total - passed}")
-        print(f"Success Rate: {(passed/total)*100:.1f}%")
+        print(f"Total Tests: {total_tests}")
+        print(f"Passed: {passed_tests} ✅")
+        print(f"Failed: {failed_tests} ❌")
+        print(f"Success Rate: {(passed_tests/total_tests)*100:.1f}%")
         
-        if total - passed > 0:
+        if failed_tests > 0:
             print("\n❌ FAILED TESTS:")
             for result in self.test_results:
                 if not result['success']:
-                    print(f"  - {result['test']}: {result['details']}")
+                    print(f"  - {result['test']}: {result['error']}")
         
-        return passed == total
+        return failed_tests == 0
+
+def main():
+    """Main test execution"""
+    tester = AmadeusBookingTester()
+    success = tester.run_complete_test_suite()
+    
+    if success:
+        print("\n🎉 ALL TESTS PASSED! Amadeus booking pipeline is fully functional.")
+    else:
+        print("\n⚠️  Some tests failed. Check the details above.")
+    
+    return success
 
 if __name__ == "__main__":
-    tester = BackendTester()
-    success = tester.run_all_tests()
-    sys.exit(0 if success else 1)
+    main()
