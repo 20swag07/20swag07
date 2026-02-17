@@ -153,6 +153,9 @@ backend:
       - working: true
         agent: "main"
         comment: "POST /api/flights/book creates booking with traveler info. In Amadeus TEST mode, simulates success. In PRODUCTION, creates real PNR."
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED: Booking creation working perfectly. Accepts validated_offer and traveler info, returns status='success', PNR (TEST111348), booking_details with traveler info, and is_test_mode=true flag. Booking properly stored in database with all required fields. Complete end-to-end booking flow functional."
 
   - task: "Airport Database and Search"
     implemented: true
