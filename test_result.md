@@ -138,6 +138,9 @@ backend:
       - working: true
         agent: "main"
         comment: "POST /api/flights/price validates the exact Amadeus offer before booking. Returns confirmed price and validated_offer for booking step."
+      - working: true
+        agent: "testing"
+        comment: "✅ VERIFIED: Price confirmation working perfectly. Accepts amadeus_offer from search, returns status='confirmed', validated_offer for booking, and confirmed price details. Tested with MAD->ATH flight, price confirmed at $94.50 USD."
 
   - task: "Booking Flow - Create Order"
     implemented: true
