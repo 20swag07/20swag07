@@ -542,34 +542,12 @@ async def create_booking(req: CreateBookingRequest):
             travelers.append(traveler)
         
         # Build booking request
-        booking_body = {
-            "data": {
-                "type": "flight-order",
-                "flightOffers": [req.amadeus_offer],
-                "travelers": travelers,
-                "remarks": {
-                    "general": [{
-                        "subType": "GENERAL_MISCELLANEOUS",
-                        "text": "ONLINE BOOKING"
-                    }]
-                },
-                "ticketingAgreement": {
-                    "option": "DELAY_TO_QUEUE"
-                },
-                "contacts": [{
-                    "addresseeName": {
-                        "firstName": travelers[0]["name"]["firstName"],
-                        "lastName": travelers[0]["name"]["lastName"]
-                    },
-                    "purpose": "STANDARD",
-                    "phones": travelers[0]["contact"]["phones"],
-                    "emailAddress": travelers[0]["contact"]["emailAddress"]
-                }]
-            }
-        }
-        
+        # The Amadeus SDK expects flightOffers and travelers as separate arguments
         # Call Amadeus Flight Orders API
-        response = amadeus_client.booking.flight_orders.post(booking_body)
+        response = amadeus_client.booking.flight_orders.post(
+            flights=[req.amadeus_offer],
+            travelers=travelers
+        )
         
         booking_data = response.data if hasattr(response, 'data') else None
         
