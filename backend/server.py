@@ -11,6 +11,7 @@ from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+from urllib.parse import quote
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -26,58 +27,76 @@ api_router = APIRouter(prefix="/api")
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-# Load global airport database
 with open(ROOT_DIR / 'airports.json', 'r') as f:
     AIRPORTS = json.load(f)
 
-# Build lookup maps
 AIRPORT_BY_CODE = {a['code']: a for a in AIRPORTS}
-AIRPORTS_BY_COUNTRY = {}
-for a in AIRPORTS:
-    country = a['country']
-    if country not in AIRPORTS_BY_COUNTRY:
-        AIRPORTS_BY_COUNTRY[country] = []
-    AIRPORTS_BY_COUNTRY[country].append(a)
 
-# Regional booking site knowledge
 REGIONAL_SITES = {
     "Norway": ["norwegian.com", "sas.no", "wideroe.no", "flyr.com"],
-    "Sweden": ["sas.se", "norwegian.com", "braathens.se"],
+    "Sweden": ["sas.se", "norwegian.com"],
     "Denmark": ["sas.dk", "norwegian.com"],
     "Finland": ["finnair.com", "norwegian.com"],
     "Iceland": ["icelandair.com", "play.co.is"],
-    "United Kingdom": ["easyjet.com", "ryanair.com", "jet2.com", "ba.com", "tui.co.uk"],
+    "United Kingdom": ["easyjet.com", "ryanair.com", "ba.com"],
     "Ireland": ["aerlingus.com", "ryanair.com"],
-    "Germany": ["eurowings.com", "lufthansa.com", "condor.com", "tuifly.com"],
-    "France": ["airfrance.com", "transavia.com", "volotea.com"],
-    "Spain": ["vueling.com", "iberia.com", "ryanair.com", "volotea.com"],
-    "Italy": ["itaairways.com", "ryanair.com", "volotea.com", "easyjet.com"],
+    "Germany": ["eurowings.com", "lufthansa.com"],
+    "France": ["airfrance.com", "transavia.com"],
+    "Spain": ["vueling.com", "iberia.com", "ryanair.com"],
+    "Italy": ["itaairways.com", "ryanair.com"],
     "Netherlands": ["klm.com", "transavia.com"],
-    "Turkey": ["turkishairlines.com", "pegasus.com.tr", "sunexpress.com"],
-    "UAE": ["emirates.com", "etihad.com", "flydubai.com", "airarabia.com"],
+    "Turkey": ["turkishairlines.com", "pegasus.com.tr"],
+    "UAE": ["emirates.com", "flydubai.com"],
     "Qatar": ["qatarairways.com"],
-    "India": ["airindia.com", "goindigo.in", "spicejet.com", "akasaair.com"],
-    "Japan": ["ana.co.jp", "jal.co.jp", "skymark.co.jp", "peach-aviation.com"],
-    "South Korea": ["koreanair.com", "flyasiana.com", "jejuair.net", "twayair.com"],
-    "Thailand": ["thaiairways.com", "airasia.com", "nokair.com"],
+    "India": ["airindia.com", "goindigo.in", "spicejet.com"],
+    "Japan": ["ana.co.jp", "jal.co.jp"],
+    "South Korea": ["koreanair.com", "flyasiana.com"],
+    "Thailand": ["thaiairways.com", "airasia.com"],
     "Singapore": ["singaporeair.com", "scoot.com"],
     "Malaysia": ["malaysiaairlines.com", "airasia.com"],
-    "Indonesia": ["garuda-indonesia.com", "lionair.co.id", "airasia.com"],
-    "Australia": ["qantas.com", "virginaustralia.com", "jetstar.com", "rex.com.au"],
-    "New Zealand": ["airnewzealand.com", "jetstar.com"],
-    "Brazil": ["latam.com", "voegol.com.br", "voeazul.com.br"],
-    "Mexico": ["volaris.com", "vivaaerobus.com", "aeromexico.com"],
-    "Canada": ["aircanada.com", "westjet.com", "flairairlines.com", "porterairlines.com"],
-    "United States": ["southwest.com", "spirit.com", "frontier.com", "jetblue.com", "delta.com", "united.com", "aa.com", "alaskaair.com"],
-    "South Africa": ["flysafair.co.za", "flymango.com", "kulula.com"],
-    "Kenya": ["kenya-airways.com", "jambojet.com"],
-    "Egypt": ["egyptair.com", "airmena.aero"],
-    "Morocco": ["royalairmaroc.com", "airarabia.com"],
-    "Saudi Arabia": ["saudia.com", "flyadeal.com", "flynas.com"],
-    "China": ["airchina.com", "csair.com", "ceair.com", "juneyaoair.com"],
-    "Philippines": ["philippineairlines.com", "cebupacificair.com"],
-    "Vietnam": ["vietnamairlines.com", "vietjetair.com", "bambooairways.com"],
+    "Indonesia": ["garuda-indonesia.com", "lionair.co.id"],
+    "Australia": ["qantas.com", "virginaustralia.com", "jetstar.com"],
+    "New Zealand": ["airnewzealand.com"],
+    "Brazil": ["latam.com", "voegol.com.br"],
+    "Mexico": ["volaris.com", "aeromexico.com"],
+    "Canada": ["aircanada.com", "westjet.com"],
+    "United States": ["southwest.com", "spirit.com", "frontier.com", "jetblue.com", "delta.com", "united.com", "aa.com"],
+    "South Africa": ["flysafair.co.za"],
+    "Saudi Arabia": ["saudia.com", "flynas.com"],
+    "China": ["airchina.com", "csair.com"],
 }
+
+
+def _build_booking_links(from_code: str, to_code: str, date: str, passengers: int, return_date: str = None) -> dict:
+    """Build REAL, WORKING aggregator booking URLs for a specific route."""
+    # Date formats needed
+    # Skyscanner: YYMMDD
+    parts = date.split('-')
+    yy = parts[0][2:]
+    mm = parts[1]
+    dd = parts[2]
+    sky_date = f"{yy}{mm}{dd}"
+
+    sky_return = ""
+    if return_date:
+        rp = return_date.split('-')
+        sky_return = f"/{rp[0][2:]}{rp[1]}{rp[2]}"
+
+    rtn = "1" if return_date else "0"
+
+    from_info = AIRPORT_BY_CODE.get(from_code, {})
+    to_info = AIRPORT_BY_CODE.get(to_code, {})
+    from_city = from_info.get('city', from_code).replace(' ', '+')
+    to_city = to_info.get('city', to_code).replace(' ', '+')
+
+    links = {
+        "skyscanner": f"https://www.skyscanner.com/transport/flights/{from_code.lower()}/{to_code.lower()}/{sky_date}{sky_return}/?adults={passengers}&adultsv2={passengers}&cabinclass=economy&children=0&ref=home&rtn={rtn}&preferdirects=false",
+        "google_flights": f"https://www.google.com/travel/flights?q=flights+from+{from_code}+to+{to_code}+on+{date}+{passengers}+passenger+economy&curr=USD",
+        "kayak": f"https://www.kayak.com/flights/{from_code}-{to_code}/{date}{('/' + return_date) if return_date else ''}?sort=price_a&fs=stops=0&adults={passengers}",
+        "trip_com": f"https://www.trip.com/flights/{from_city.lower()}-to-{to_city.lower()}/tickets-{from_code.lower()}-{to_code.lower()}?dcity={from_code}&acity={to_code}&ddate={date}&rdate={return_date or ''}&flighttype={'roundtrip' if return_date else 'oneway'}&class=y&lowpricesource=searchform&quantity={passengers}",
+        "momondo": f"https://www.momondo.com/flight-search/{from_code}-{to_code}/{date}{('/' + return_date) if return_date else ''}?sort=price_a&adults={passengers}",
+    }
+    return links
 
 
 class FlightSearchRequest(BaseModel):
@@ -95,6 +114,10 @@ class HotelSearchRequest(BaseModel):
     check_in: str
     check_out: str
     guests: int = 1
+
+class SaveTicketRequest(BaseModel):
+    ticket_type: str  # "flight" or "hotel"
+    data: dict
 
 class SearchRecord(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -119,47 +142,37 @@ async def get_all_airports():
 async def search_airports(q: str = Query("", min_length=1)):
     query = q.lower().strip()
     results = []
-    # Exact code match first
     for a in AIRPORTS:
-        if a["code"].lower() == query or (a.get("icao","").lower() == query):
+        if a["code"].lower() == query or a.get("icao", "").lower() == query:
             results.append(a)
-    # Then partial matches
     for a in AIRPORTS:
         if a in results:
             continue
-        if (query in a["code"].lower()
-            or query in a["name"].lower()
-            or query in a["city"].lower()
-            or query in a["country"].lower()
-            or query in a.get("icao","").lower()):
+        if (query in a["code"].lower() or query in a["name"].lower()
+            or query in a["city"].lower() or query in a["country"].lower()
+            or query in a.get("icao", "").lower()):
             results.append(a)
     return results[:20]
 
 
 def _get_regional_context(from_code: str, to_code: str) -> str:
-    """Build regional booking site context for the AI."""
     from_airport = AIRPORT_BY_CODE.get(from_code, {})
     to_airport = AIRPORT_BY_CODE.get(to_code, {})
     from_country = from_airport.get("country", "")
     to_country = to_airport.get("country", "")
-
     sites = set()
     for country in [from_country, to_country]:
         if country in REGIONAL_SITES:
             sites.update(REGIONAL_SITES[country])
-
-    if not sites:
-        sites = {"google.com/travel/flights", "skyscanner.com", "kayak.com", "expedia.com"}
-
-    context = f"Departure country: {from_country}. Arrival country: {to_country}.\n"
-    context += f"MUST check these regional/local booking sites: {', '.join(sorted(sites))}\n"
-    context += "Also check international aggregators: Google Flights, Skyscanner, Momondo, Kiwi.com\n"
+    context = f"Departure: {from_airport.get('city', from_code)}, {from_country}. Arrival: {to_airport.get('city', to_code)}, {to_country}.\n"
+    if sites:
+        context += f"Airlines that operate this route region: {', '.join(sorted(sites))}\n"
     return context
 
 
 @api_router.post("/flights/search")
 async def search_flights(req: FlightSearchRequest):
-    logger.info(f"Flight search: {req.from_airport} -> {req.to_airport} on {req.departure_date}, trip_type={req.trip_type}")
+    logger.info(f"Flight search: {req.from_airport} -> {req.to_airport} on {req.departure_date}")
 
     search_record = SearchRecord(
         from_airport=req.from_airport, to_airport=req.to_airport,
@@ -173,45 +186,33 @@ async def search_flights(req: FlightSearchRequest):
         "trip_type": search_record.trip_type, "created_at": search_record.created_at,
     })
 
-    from_info = AIRPORT_BY_CODE.get(req.from_airport, {"city": req.from_airport, "country": "Unknown"})
-    to_info = AIRPORT_BY_CODE.get(req.to_airport, {"city": req.to_airport, "country": "Unknown"})
     regional_ctx = _get_regional_context(req.from_airport, req.to_airport)
     is_round_trip = req.trip_type == "round_trip" and req.return_date
 
+    # Build real booking links
+    booking_links = _build_booking_links(
+        req.from_airport, req.to_airport, req.departure_date,
+        req.passengers, req.return_date if is_round_trip else None
+    )
+
     leg_instruction = ""
     if is_round_trip:
-        leg_instruction = f'ROUND TRIP. Include "leg":"outbound" ({req.from_airport}->{req.to_airport}, {req.departure_date}) and "leg":"return" ({req.to_airport}->{req.from_airport}, {req.return_date}). 6 outbound + 6 return flights.'
+        leg_instruction = f'ROUND TRIP. Return flights with "leg":"outbound" ({req.from_airport}->{req.to_airport}, {req.departure_date}) and "leg":"return" ({req.to_airport}->{req.from_airport}, {req.return_date}). 6 outbound + 6 return.'
     else:
         leg_instruction = f'ONE-WAY. 8 flights. All "leg":"outbound".'
 
-    system_msg = f"""You are a deep flight search engine that scans ALL booking platforms worldwide.
-{regional_ctx}
+    system_msg = f"""You are a flight search engine. {regional_ctx}
 {leg_instruction}
-
 Return ONLY a JSON array. Each flight:
-{{"airline":"Name","airline_code":"XX","flight_number":"XX1234","departure_time":"HH:MM","arrival_time":"HH:MM","duration":"Xh Ym","stops":0,"stop_cities":[],"price":199,"currency":"USD","cabin_class":"economy","aircraft":"Boeing 737","booking_url":"DEEP_LINK","departure_airport":"{req.from_airport}","arrival_airport":"{req.to_airport}","baggage":"1 carry-on","refundable":false,"source":"site_name","leg":"outbound"}}
+{{"airline":"Name","flight_number":"XX1234","departure_time":"HH:MM","arrival_time":"HH:MM","duration":"Xh Ym","stops":0,"stop_cities":[],"price":199,"currency":"USD","cabin_class":"economy","aircraft":"Boeing 737","departure_airport":"{req.from_airport}","arrival_airport":"{req.to_airport}","baggage":"1 carry-on included","refundable":false,"leg":"outbound"}}
 
-CRITICAL: booking_url must be a DEEP LINK to the airline's own booking page with the SPECIFIC FLIGHT pre-selected:
-- The URL must include: origin airport, destination airport, exact date, number of passengers, and if possible the flight number
-- Use the airline's OFFICIAL website booking URL format:
-  * Delta: https://www.delta.com/flight-search/book-a-flight?origin={req.from_airport}&destination={req.to_airport}&departureDate=MM/DD/YYYY&paxCount={req.passengers}&cabinClass=MAIN
-  * United: https://www.united.com/en/us/fsr/choose-flights?f={req.from_airport}&t={req.to_airport}&d=YYYY-MM-DD&tt=1&px={req.passengers}&taxng=1&sc=7
-  * American: https://www.aa.com/booking/find-flights?origin={req.from_airport}&destination={req.to_airport}&departDate=YYYY-MM-DD&pax={req.passengers}&type=OneWay
-  * Southwest: https://www.southwest.com/air/booking/select.html?originationAirportCode={req.from_airport}&destinationAirportCode={req.to_airport}&departureDate=YYYY-MM-DD&adultPassengersCount={req.passengers}
-  * JetBlue: https://www.jetblue.com/booking/flights?from={req.from_airport}&to={req.to_airport}&depart=YYYY-MM-DD&adults={req.passengers}
-  * Spirit: https://www.spirit.com/book/flights?journeyFrom={req.from_airport}&journeyTo={req.to_airport}&departDate=YYYY-MM-DD&ADT={req.passengers}
-  * Frontier: https://booking.flyfrontier.com/Flight/Select?o1={req.from_airport}&d1={req.to_airport}&dd1=YYYY-MM-DD&ADT={req.passengers}
-  * Norwegian: https://www.norwegian.com/en/booking/flight-offers/?AdultCount={req.passengers}&D_City={req.from_airport}&A_City={req.to_airport}&D_Day=DD&D_Month=YYYYMM&TripType=1
-  * SAS: https://www.flysas.com/en/book/flights?from={req.from_airport}&to={req.to_airport}&outDate=YYYY-MM-DD&adt={req.passengers}
-  * Ryanair: https://www.ryanair.com/gb/en/trip/flights/select?adults={req.passengers}&dateOut=YYYY-MM-DD&origin={req.from_airport}&destination={req.to_airport}
-  * easyJet: https://www.easyjet.com/en/booking/select-flight?origin={req.from_airport}&destination={req.to_airport}&outboundDate=YYYY-MM-DD&adults={req.passengers}
-  * Wideroe: https://www.wideroe.no/en/booking?from={req.from_airport}&to={req.to_airport}&date=YYYY-MM-DD&pax={req.passengers}
-  * For ANY other airline, construct their official booking URL with all parameters.
+Use REAL airlines that actually fly this route. Realistic current market prices. Sort cheapest first per leg.
+Do NOT include any booking_url field - URLs will be added separately.
+Focus on accuracy: real airline names, real flight number formats, realistic times and prices."""
 
-Replace date placeholders with actual dates. "source" = airline name.
-Use REAL airlines for this route. Realistic current market prices. Sort cheapest first per leg."""
-
-    user_msg = f"Deep search: {from_info['city']} ({req.from_airport}) to {to_info['city']} ({req.to_airport}), {req.departure_date}, {req.passengers} pax, {req.cabin_class}."
+    from_info = AIRPORT_BY_CODE.get(req.from_airport, {"city": req.from_airport})
+    to_info = AIRPORT_BY_CODE.get(req.to_airport, {"city": req.to_airport})
+    user_msg = f"Flights from {from_info.get('city', req.from_airport)} ({req.from_airport}) to {to_info.get('city', req.to_airport)} ({req.to_airport}), {req.departure_date}, {req.passengers} pax, {req.cabin_class}."
     if is_round_trip:
         user_msg += f" Return {req.return_date}."
 
@@ -234,10 +235,16 @@ Use REAL airlines for this route. Realistic current market prices. Sort cheapest
         if isinstance(flights, dict):
             flights = flights.get("flights", flights.get("results", []))
 
-        return {"flights": flights, "search_id": search_record.id}
+        # Attach REAL working booking links to each flight
+        for flight in flights:
+            flight["booking_links"] = booking_links
+            # Primary booking link = Skyscanner (most like Trip.com experience)
+            flight["booking_url"] = booking_links["skyscanner"]
+
+        return {"flights": flights, "search_id": search_record.id, "booking_links": booking_links}
     except json.JSONDecodeError:
-        logger.error(f"JSON parse error, raw: {response[:300] if 'response' in dir() else 'N/A'}")
-        return {"flights": [], "error": "Failed to parse flight results"}
+        logger.error(f"JSON parse error")
+        return {"flights": [], "error": "Failed to parse flight results", "booking_links": booking_links}
     except Exception as e:
         logger.error(f"Flight search error: {e}")
         return {"flights": [], "error": str(e)}
@@ -247,22 +254,24 @@ Use REAL airlines for this route. Realistic current market prices. Sort cheapest
 async def search_hotels(req: HotelSearchRequest):
     logger.info(f"Hotel search: {req.city}, {req.check_in} to {req.check_out}")
 
-    system_msg = f"""You are a deep hotel search engine scanning ALL booking platforms worldwide.
-Search across: Booking.com, Hotels.com, Expedia, Agoda, Hostelworld, Trivago, Airbnb-style, local hotel sites.
+    city_encoded = quote(req.city)
 
-Return ONLY a JSON array. 8 hotels sorted cheapest first.
+    hotel_booking_links = {
+        "booking_com": f"https://www.booking.com/searchresults.html?ss={city_encoded}&checkin={req.check_in}&checkout={req.check_out}&group_adults={req.guests}&no_rooms=1&order=price",
+        "hotels_com": f"https://www.hotels.com/search.do?q-destination={city_encoded}&q-check-in={req.check_in}&q-check-out={req.check_out}&q-rooms=1&q-room-0-adults={req.guests}",
+        "expedia": f"https://www.expedia.com/Hotel-Search?destination={city_encoded}&startDate={req.check_in}&endDate={req.check_out}&rooms=1&adults={req.guests}&sort=PRICE_LOW_TO_HIGH",
+        "agoda": f"https://www.agoda.com/search?city={city_encoded}&checkIn={req.check_in}&checkOut={req.check_out}&rooms=1&adults={req.guests}&sort=priceLowToHigh",
+        "trivago": f"https://www.trivago.com/en-US/srl?search={city_encoded}&aDateRange%5Barr%5D={req.check_in}&aDateRange%5Bdep%5D={req.check_out}&aPriceRange%5Bfrom%5D=0&aPriceRange%5Bto%5D=0&iRoomType=7&cOverallLi498=&iIncludeAll=0&aPartner=&iViewType=0&bIsSeo498=false&sortingId=1&slideou498=&nRooms=1&nAdults={req.guests}",
+    }
+
+    system_msg = f"""You are a hotel search engine. Return ONLY a JSON array. 8 hotels sorted cheapest first.
 Each hotel:
-{{"name":"Hotel Name","rating":4.2,"stars":3,"price_per_night":89,"total_price":178,"currency":"USD","address":"123 Main St","amenities":["Free WiFi","Pool"],"booking_url":"DEEP_LINK","distance_to_center":"1.2 km","free_cancellation":true,"breakfast_included":false,"source":"platform_name"}}
+{{"name":"Hotel Name","rating":4.2,"stars":3,"price_per_night":89,"total_price":178,"currency":"USD","address":"123 Main St","amenities":["Free WiFi","Pool"],"distance_to_center":"1.2 km","free_cancellation":true,"breakfast_included":false}}
 
-CRITICAL: booking_url must be a DEEP LINK to the SPECIFIC HOTEL's booking page with dates pre-filled:
-- Booking.com: https://www.booking.com/hotel/COUNTRY_CODE/hotel-slug.html?checkin={req.check_in}&checkout={req.check_out}&group_adults={req.guests}&no_rooms=1
-- Hotels.com: https://www.hotels.com/ho123456/?q-check-in={req.check_in}&q-check-out={req.check_out}&q-room-0-adults={req.guests}
-- Expedia: https://www.expedia.com/CITY-Hotels-HOTEL_NAME.h123456.Hotel-Information?chkin={req.check_in}&chkout={req.check_out}&rm1=a{req.guests}
-- Agoda: https://www.agoda.com/hotel-name/hotel/city-COUNTRY.html?checkIn={req.check_in}&checkOut={req.check_out}&rooms=1&adults={req.guests}
+Use REAL hotel names that exist in {req.city}. Realistic prices. Sort cheapest first.
+Do NOT include any booking_url field - URLs will be added separately."""
 
-Use REAL hotel names. Mix different booking platforms for "source". Realistic prices. Sort cheapest first."""
-
-    user_msg = f"Deep search: cheapest hotels in {req.city}, {req.check_in} to {req.check_out}, {req.guests} guests."
+    user_msg = f"Cheapest hotels in {req.city}, {req.check_in} to {req.check_out}, {req.guests} guests."
 
     try:
         chat = LlmChat(
@@ -283,15 +292,56 @@ Use REAL hotel names. Mix different booking platforms for "source". Realistic pr
         if isinstance(hotels, dict):
             hotels = hotels.get("hotels", hotels.get("results", []))
 
-        return {"hotels": hotels}
+        # Attach real booking links
+        for hotel in hotels:
+            hotel_name_encoded = quote(hotel.get("name", ""))
+            hotel["booking_links"] = {
+                "booking_com": f"https://www.booking.com/searchresults.html?ss={hotel_name_encoded}+{city_encoded}&checkin={req.check_in}&checkout={req.check_out}&group_adults={req.guests}&no_rooms=1",
+                "hotels_com": f"https://www.hotels.com/search.do?q-destination={hotel_name_encoded}+{city_encoded}&q-check-in={req.check_in}&q-check-out={req.check_out}&q-rooms=1&q-room-0-adults={req.guests}",
+                "expedia": f"https://www.expedia.com/Hotel-Search?destination={hotel_name_encoded}+{city_encoded}&startDate={req.check_in}&endDate={req.check_out}&rooms=1&adults={req.guests}",
+                "agoda": f"https://www.agoda.com/search?city={hotel_name_encoded}+{city_encoded}&checkIn={req.check_in}&checkOut={req.check_out}&rooms=1&adults={req.guests}",
+            }
+            hotel["booking_url"] = hotel["booking_links"]["booking_com"]
+
+        return {"hotels": hotels, "booking_links": hotel_booking_links}
     except json.JSONDecodeError:
-        logger.error(f"JSON parse error, raw: {response[:300] if 'response' in dir() else 'N/A'}")
+        logger.error(f"JSON parse error")
         return {"hotels": [], "error": "Failed to parse hotel results"}
     except Exception as e:
         logger.error(f"Hotel search error: {e}")
         return {"hotels": [], "error": str(e)}
 
 
+# ---- Saved Tickets ----
+@api_router.post("/saved")
+async def save_ticket(req: SaveTicketRequest):
+    ticket_id = str(uuid.uuid4())
+    doc = {
+        "id": ticket_id,
+        "ticket_type": req.ticket_type,
+        "data": req.data,
+        "saved_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.saved_tickets.insert_one(doc)
+    return {"id": ticket_id, "message": "Ticket saved"}
+
+@api_router.get("/saved")
+async def get_saved_tickets():
+    tickets = await db.saved_tickets.find({}, {"_id": 0}).sort("saved_at", -1).to_list(50)
+    return tickets
+
+@api_router.delete("/saved/{ticket_id}")
+async def delete_saved_ticket(ticket_id: str):
+    await db.saved_tickets.delete_one({"id": ticket_id})
+    return {"message": "Ticket removed"}
+
+@api_router.delete("/saved")
+async def clear_saved_tickets():
+    await db.saved_tickets.delete_many({})
+    return {"message": "All saved tickets cleared"}
+
+
+# ---- Search History ----
 @api_router.get("/searches")
 async def get_search_history():
     searches = await db.search_history.find({}, {"_id": 0}).sort("created_at", -1).to_list(20)
