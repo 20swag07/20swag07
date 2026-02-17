@@ -68,33 +68,21 @@ REGIONAL_SITES = {
 
 
 def _build_booking_links(from_code: str, to_code: str, date: str, passengers: int, return_date: str = None) -> dict:
-    """Build REAL, WORKING aggregator booking URLs for a specific route."""
-    # Date formats needed
-    # Skyscanner: YYMMDD
-    parts = date.split('-')
-    yy = parts[0][2:]
-    mm = parts[1]
-    dd = parts[2]
-    sky_date = f"{yy}{mm}{dd}"
-
-    sky_return = ""
-    if return_date:
-        rp = return_date.split('-')
-        sky_return = f"/{rp[0][2:]}{rp[1]}{rp[2]}"
-
-    rtn = "1" if return_date else "0"
-
+    """Build REAL, WORKING booking URLs using independent travel platforms (NO Skyscanner)."""
     from_info = AIRPORT_BY_CODE.get(from_code, {})
     to_info = AIRPORT_BY_CODE.get(to_code, {})
     from_city = from_info.get('city', from_code).replace(' ', '+')
     to_city = to_info.get('city', to_code).replace(' ', '+')
+    from_city_clean = from_info.get('city', from_code).replace(' ', '-').lower()
+    to_city_clean = to_info.get('city', to_code).replace(' ', '-').lower()
+    flight_type = 'roundtrip' if return_date else 'oneway'
 
     links = {
-        "skyscanner": f"https://www.skyscanner.com/transport/flights/{from_code.lower()}/{to_code.lower()}/{sky_date}{sky_return}/?adults={passengers}&adultsv2={passengers}&cabinclass=economy&children=0&ref=home&rtn={rtn}&preferdirects=false",
+        "trip_com": f"https://www.trip.com/flights/{from_city_clean}-to-{to_city_clean}/tickets-{from_code.lower()}-{to_code.lower()}?dcity={from_code}&acity={to_code}&ddate={date}&rdate={return_date or ''}&flighttype={flight_type}&class=y&lowpricesource=searchform&quantity={passengers}",
         "google_flights": f"https://www.google.com/travel/flights?q=flights+from+{from_code}+to+{to_code}+on+{date}+{passengers}+passenger+economy&curr=USD",
-        "kayak": f"https://www.kayak.com/flights/{from_code}-{to_code}/{date}{('/' + return_date) if return_date else ''}?sort=price_a&fs=stops=0&adults={passengers}",
-        "trip_com": f"https://www.trip.com/flights/{from_city.lower()}-to-{to_city.lower()}/tickets-{from_code.lower()}-{to_code.lower()}?dcity={from_code}&acity={to_code}&ddate={date}&rdate={return_date or ''}&flighttype={'roundtrip' if return_date else 'oneway'}&class=y&lowpricesource=searchform&quantity={passengers}",
+        "kayak": f"https://www.kayak.com/flights/{from_code}-{to_code}/{date}{('/' + return_date) if return_date else ''}?sort=price_a&adults={passengers}",
         "momondo": f"https://www.momondo.com/flight-search/{from_code}-{to_code}/{date}{('/' + return_date) if return_date else ''}?sort=price_a&adults={passengers}",
+        "wego": f"https://www.wego.com/flights/{from_code}/{to_code}/{date}?adults={passengers}&cabin_class=economy&sort=price",
     }
     return links
 
